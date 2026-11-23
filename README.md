@@ -4,8 +4,32 @@ No-regret learning dynamics (MW, Optimistic MW, bandit, CFR) in zero-sum games: 
 
 ## How to run
 
-TODO: setup instructions
+All commands are run from the repo root.
 
-TODO: penalty kick experiments
+### Setup
 
-TODO: Kuhn poker experiments
+```
+pip install -r requirements.txt
+```
+
+### Penalty kick experiments
+
+```
+python -m penalty_kicks.run_experiments
+```
+
+Runs MW self-play for T = 10000 rounds, prints the final average mixes and scoring rate, and saves plots to `results/figures/`:
+
+- `mw_average_mix.png`: average P(L) for kicker and goalie vs equilibrium
+- `mw_regret_vs_bound.png`: average regret vs the `2 sqrt(ln 2 / t)` bound
+- `mw_current_vs_average.png`: kicker current vs average P(L)
+
+### Calling a single function
+
+```
+python -c "from penalty_kicks.game import exact_equilibrium; print(exact_equilibrium())"
+```
+
+### Kuhn poker experiments
+
+TODO
