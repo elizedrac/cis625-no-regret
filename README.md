@@ -23,6 +23,9 @@ Runs MW self-play for T = 100000 rounds, prints the final average mixes and scor
 - `mw_average_mix.png`: average P(L) for kicker and goalie vs equilibrium
 - `mw_regret_vs_bound.png`: average regret vs the `2 sqrt(ln 2 / t)` bound
 - `mw_current_vs_average.png`: kicker current vs average P(L)
+- `mw_vs_optimistic.png`: MW vs Optimistic MW current-mix paths and distance from equilibrium (eta = 0.1)
+- `eta_sweep_optimistic.png`: final current-mix distance from equilibrium vs eta, MW vs Optimistic MW
+- `convergence_vs_regret_tradeoff.png`: Optimistic MW convergence vs the lecture average-regret bound, across eta
 
 ### Calling a single function
 
