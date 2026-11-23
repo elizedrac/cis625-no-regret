@@ -115,6 +115,69 @@ def compare_mw_vs_optimistic(T=20000, eta=0.1, phase_rounds=3000):
           "| Optimistic MW", omw_history["cur_k_L"][-1])
 
 
+def eta_sweep_optimistic(T=20000, etas=(0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5)):
+    """Final current-mix distance from equilibrium vs eta, for MW and Optimistic MW.
+
+    Runs both algorithms for T rounds at each eta and plots how far the last
+    round's (kicker P(L), goalie P(L)) is from equilibrium. The lecture eta
+    sqrt(ln 2 / T) is marked for reference.
+    """
+    p_star, q_star, value = exact_equilibrium()
+
+    def final_dist(h):
+        return math.hypot(h["cur_k_L"][-1] - p_star, h["cur_g_L"][-1] - q_star)
+
+    mw_dists = [final_dist(run_mw(T, eta)) for eta in etas]
+    omw_dists = [final_dist(run_optimistic_mw(T, eta)) for eta in etas]
+
+    fig, ax = plt.subplots()
+    ax.plot(etas, mw_dists, marker="o", label="MW")
+    ax.plot(etas, omw_dists, marker="o", label="Optimistic MW")
+    ax.axvline(math.sqrt(math.log(2) / T), linestyle="--", color="gray", label="Lecture eta")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("eta")
+    ax.set_ylabel("Final current-mix distance from equilibrium")
+    ax.set_title(f"Last-iterate distance vs eta (T = {T})")
+    ax.legend()
+    _save(fig, "eta_sweep_optimistic.png")
+
+    for eta, d_mw, d_omw in zip(etas, mw_dists, omw_dists):
+        print(f"eta={eta}: MW {d_mw:.4g} | Optimistic MW {d_omw:.4g}")
+
+
+def convergence_vs_regret_tradeoff(T=20000, etas=(0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2)):
+    """Trade-off between last-iterate convergence and worst-case regret, across eta.
+
+    For Optimistic MW at each eta, plots (1) the distance of the final current
+    strategy from Nash equilibrium after T rounds and (2) the lecture's
+    average-regret upper bound at horizon T, eta + ln 2 / (eta * T) (a bound,
+    not measured regret). The lecture eta sqrt(ln 2 / T) is marked.
+    """
+    p_star, q_star, value = exact_equilibrium()
+
+    dists = []
+    for eta in etas:
+        h = run_optimistic_mw(T, eta)
+        dists.append(math.hypot(h["cur_k_L"][-1] - p_star, h["cur_g_L"][-1] - q_star))
+    bounds = [eta + math.log(2) / (eta * T) for eta in etas]
+
+    fig, ax = plt.subplots(figsize=(8, 5.5))
+    ax.plot(etas, dists, marker="o", color="C0", label="Distance of final current strategy from equilibrium")
+    ax.plot(etas, bounds, marker="o", color="C3", label="Average-regret upper bound at T (lecture)")
+    ax.axvline(math.sqrt(math.log(2) / T), linestyle="--", color="gray", label="Lecture eta")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("eta")
+    ax.set_ylabel("Distance from equilibrium  /  average-regret bound")
+    ax.set_title(f"Optimistic MW: convergence vs worst-case regret (T = {T})")
+    ax.legend()
+    _save(fig, "convergence_vs_regret_tradeoff.png")
+
+    for eta, d, b in zip(etas, dists, bounds):
+        print(f"eta={eta}: distance {d:.4g} | bound {b:.4g}")
+
+
 def compare_full_vs_bandit():
     """Compare convergence and regret under full-information vs bandit feedback."""
     raise NotImplementedError
@@ -129,6 +192,8 @@ def main():
     plot_regret_vs_bound(history, T)
     plot_current_vs_average(history)
     compare_mw_vs_optimistic()
+    eta_sweep_optimistic()
+    convergence_vs_regret_tradeoff()
     print("Final kicker avg P(L):", history["avg_k_L"][-1])
     print("Final goalie avg P(L):", history["avg_g_L"][-1])
     print("Final avg scoring:", history["avg_score"][-1])
