@@ -6,7 +6,7 @@ w <- w * (1 - eta * loss), with eta = sqrt(ln n / T).
 from penalty_kicks.game import get_scoring_table, exact_equilibrium
 import math
 
-TAU = 1000
+TAU = 10000
 HTA = math.sqrt(math.log(2) / TAU) # optimal value as derived in class
 
 def run_mw(T = TAU, hta = HTA):

@@ -83,7 +83,7 @@ def compare_full_vs_bandit():
 
 def main():
     """Run every penalty kick experiment and save all outputs."""
-    T = 10000
+    T = 100000
     eta = math.sqrt(math.log(2) / T)
     history = run_mw(T, eta)
     plot_convergence(history)
