@@ -12,8 +12,8 @@ RR = 0.71
 
 # Calculated equilibrium values from A, B, C, D
 EQUILIBRIUM = .804 # goalie score
-KP = .41 # kicker left
-GP = .377 # goalie left
+KP = .377 # kicker left
+GP = .41 # goalie left
 
 
 def get_scoring_table():
@@ -38,8 +38,8 @@ def exact_equilibrium():
     A, B, C, D = table[0][0], table[0][1], table[1][0], table[1][1]
     denominator = A - B - C + D
 
-    kp = (D - C) / denominator # kicker P(L)
-    gp = (D - B) / denominator # goalie P(L)
+    kp = (D - B) / denominator # kicker P(L)
+    gp = (D - C) / denominator # goalie P(L)
 
 
     eq = (A*D - B*C) / denominator # equilibirum probability of scoring
