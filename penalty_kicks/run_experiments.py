@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 
 from penalty_kicks.game import exact_equilibrium
 from penalty_kicks.mw import run_mw
+from penalty_kicks.optimistic_mw import run_optimistic_mw
 
 FIG_DIR = os.path.join(os.path.dirname(__file__), "..", "results", "figures")
 
@@ -71,9 +72,47 @@ def plot_current_vs_average(history):
     _save(fig, "mw_current_vs_average.png")
 
 
-def compare_mw_vs_optimistic():
-    """Compare last-iterate and average-iterate behavior of MW vs Optimistic MW."""
-    raise NotImplementedError
+def compare_mw_vs_optimistic(T=20000, eta=0.1, phase_rounds=3000):
+    """Compare last-iterate behavior of MW vs Optimistic MW.
+
+    Uses the same T and a fixed eta (default 0.1) for both, since the lecture
+    eta = sqrt(ln 2 / T) is too small for the two to differ visibly.
+    Left panel: (kicker P(L), goalie P(L)) path of the current mixes over the
+    first phase_rounds rounds. Right panel: distance of the current mixes from
+    equilibrium over all T rounds (log scale).
+    """
+    p_star, q_star, value = exact_equilibrium()
+    mw_history = run_mw(T, eta)
+    omw_history = run_optimistic_mw(T, eta)
+
+    def dist(h):
+        return [math.hypot(k - p_star, g - q_star) for k, g in zip(h["cur_k_L"], h["cur_g_L"])]
+
+    fig, (ax_path, ax_dist) = plt.subplots(1, 2, figsize=(12, 5))
+
+    n = phase_rounds
+    ax_path.plot(mw_history["cur_k_L"][:n], mw_history["cur_g_L"][:n], linewidth=0.7, label="MW")
+    ax_path.plot(omw_history["cur_k_L"][:n], omw_history["cur_g_L"][:n], linewidth=0.7, label="Optimistic MW")
+    ax_path.plot(p_star, q_star, "k*", markersize=12, label="Equilibrium")
+    ax_path.set_xlabel("Kicker current P(L)")
+    ax_path.set_ylabel("Goalie current P(L)")
+    ax_path.set_title(f"Current mixes, first {n} rounds")
+    ax_path.legend(loc="upper right")
+
+    t = range(1, T + 1)
+    ax_dist.plot(t, dist(mw_history), label="MW")
+    ax_dist.plot(t, dist(omw_history), label="Optimistic MW")
+    ax_dist.set_yscale("log")
+    ax_dist.set_xlabel("Round t")
+    ax_dist.set_ylabel("Distance from equilibrium")
+    ax_dist.set_title("Current mix distance from equilibrium")
+    ax_dist.legend()
+
+    fig.suptitle(f"MW vs Optimistic MW (eta = {eta})")
+    _save(fig, "mw_vs_optimistic.png")
+
+    print("Final kicker current P(L): MW", mw_history["cur_k_L"][-1],
+          "| Optimistic MW", omw_history["cur_k_L"][-1])
 
 
 def compare_full_vs_bandit():
@@ -89,6 +128,7 @@ def main():
     plot_convergence(history)
     plot_regret_vs_bound(history, T)
     plot_current_vs_average(history)
+    compare_mw_vs_optimistic()
     print("Final kicker avg P(L):", history["avg_k_L"][-1])
     print("Final goalie avg P(L):", history["avg_g_L"][-1])
     print("Final avg scoring:", history["avg_score"][-1])

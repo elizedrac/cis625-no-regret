@@ -2,6 +2,10 @@
 
 Both players run MW with full-information feedback, updating
 w <- w * (1 - eta * loss), with eta = sqrt(ln n / T).
+
+mode="optimistic mw" runs Optimistic MW instead: the latest loss is counted
+twice and the previous round's loss is subtracted, as a guess at next round's
+loss: w <- w * (1 - eta * (2 * loss - prev_loss)).
 """
 from penalty_kicks.game import get_scoring_table, exact_equilibrium
 import math
