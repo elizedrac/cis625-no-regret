@@ -25,7 +25,7 @@ Runs MW self-play for T = 100000 rounds with the lecture eta = sqrt(ln 2 / T), t
 - `mw_current_vs_average.png`: kicker current vs average P(L)
 - `mw_vs_optimistic.png`: MW vs Optimistic MW current-mix paths and distance from equilibrium (eta = 0.1)
 - `eta_sweep_optimistic.png`: final current-mix distance from equilibrium vs eta, MW vs Optimistic MW
-- `convergence_vs_regret_tradeoff.png`: Optimistic MW convergence vs the lecture average-regret bound, across eta
+- `convergence_vs_regret_tradeoff.png`: Optimistic MW convergence vs the lecture average-regret bound and measured regret, across eta
 
 ### Calling a single function
 
