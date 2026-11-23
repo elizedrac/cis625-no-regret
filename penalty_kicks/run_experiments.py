@@ -152,30 +152,33 @@ def convergence_vs_regret_tradeoff(T=20000, etas=(0.002, 0.005, 0.01, 0.02, 0.05
     For Optimistic MW at each eta, plots (1) the distance of the final current
     strategy from Nash equilibrium after T rounds and (2) the lecture's
     average-regret upper bound at horizon T, eta + ln 2 / (eta * T) (a bound,
-    not measured regret). The lecture eta sqrt(ln 2 / T) is marked.
+    not measured regret), and (3) the measured average regret at T (the larger
+    of the two players'). The lecture eta sqrt(ln 2 / T) is marked.
     """
     p_star, q_star, value = exact_equilibrium()
 
-    dists = []
+    dists, regrets = [], []
     for eta in etas:
         h = run_optimistic_mw(T, eta)
         dists.append(math.hypot(h["cur_k_L"][-1] - p_star, h["cur_g_L"][-1] - q_star))
+        regrets.append(max(h["regret_k"][-1], h["regret_g"][-1]))
     bounds = [eta + math.log(2) / (eta * T) for eta in etas]
 
     fig, ax = plt.subplots(figsize=(8, 5.5))
     ax.plot(etas, dists, marker="o", color="C0", label="Distance of final current strategy from equilibrium")
     ax.plot(etas, bounds, marker="o", color="C3", label="Average-regret upper bound at T (lecture)")
+    ax.plot(etas, regrets, marker="o", color="C2", label="Measured average regret at T (worse player)")
     ax.axvline(math.sqrt(math.log(2) / T), linestyle="--", color="gray", label="Lecture eta")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("eta")
-    ax.set_ylabel("Distance from equilibrium  /  average-regret bound")
+    ax.set_ylabel("Distance from equilibrium  /  average regret")
     ax.set_title(f"Optimistic MW: convergence vs worst-case regret (T = {T})")
     ax.legend()
     _save(fig, "convergence_vs_regret_tradeoff.png")
 
-    for eta, d, b in zip(etas, dists, bounds):
-        print(f"eta={eta}: distance {d:.4g} | bound {b:.4g}")
+    for eta, d, b, r in zip(etas, dists, bounds, regrets):
+        print(f"eta={eta}: distance {d:.4g} | bound {b:.4g} | measured regret {r:.4g}")
 
 
 def compare_full_vs_bandit():
