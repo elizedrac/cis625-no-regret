@@ -18,7 +18,7 @@ def run_mw(T = TAU, hta = HTA):
     table = get_scoring_table() # goalie i, kicker j
 
     w_k, w_g = [1, 1], [1, 1] # initialize weights evenly 
-    sum_k, sum_g = [1, 1], [1, 1] # running sum of all probabilities to get average mix
+    sum_k, sum_g = [0, 0], [0, 0] # running sum of all probabilities to get average mix
 
     actual_k, actual_g = 0, 0          # MW's total expected loss
     always_k, always_g = [0, 0], [0, 0]  # total loss if always L / always R
@@ -47,7 +47,7 @@ def run_mw(T = TAU, hta = HTA):
 
         # update weights based on losses (MW update)
         w_k = [w_k[i] * (1 - hta * loss_k[i]) for i in range(2)]
-        w_g = [w_g[i] * (1 - hta * loss_k[i]) for i in range(2)]
+        w_g = [w_g[i] * (1 - hta * loss_g[i]) for i in range(2)]
 
         # update actual and expected loss
         actual_k += sum(p_k[j] * loss_k[j] for j in range(2))
