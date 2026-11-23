@@ -18,7 +18,7 @@ pip install -r requirements.txt
 python -m penalty_kicks.run_experiments
 ```
 
-Runs MW self-play for T = 10000 rounds, prints the final average mixes and scoring rate, and saves plots to `results/figures/`:
+Runs MW self-play for T = 100000 rounds, prints the final average mixes and scoring rate, and saves plots to `results/figures/`:
 
 - `mw_average_mix.png`: average P(L) for kicker and goalie vs equilibrium
 - `mw_regret_vs_bound.png`: average regret vs the `2 sqrt(ln 2 / t)` bound
