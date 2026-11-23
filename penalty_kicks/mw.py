@@ -3,12 +3,79 @@
 Both players run MW with full-information feedback, updating
 w <- w * (1 - eta * loss), with eta = sqrt(ln n / T).
 """
+from penalty_kicks.game import get_scoring_table, exact_equilibrium
+import math
 
+TAU = 1000
+HTA = math.sqrt(math.log(2) / TAU) # optimal value as derived in class
 
-def run_mw(T, eta):
+def run_mw(T = TAU, hta = HTA):
     """Run T rounds of MW for both players with step size eta.
 
     Returns a record of per-round current mixes, running average mixes,
     cumulative regret for each player, and the average scoring rate.
     """
-    raise NotImplementedError
+    table = get_scoring_table() # goalie i, kicker j
+
+    w_k, w_g = [1, 1], [1, 1] # initialize weights evenly 
+    sum_k, sum_g = [1, 1], [1, 1] # running sum of all probabilities to get average mix
+
+    actual_k, actual_g = 0, 0          # MW's total expected loss
+    always_k, always_g = [0, 0], [0, 0]  # total loss if always L / always R
+
+    total_score = 0 # running total of the expected scoring chance accross all rounds
+
+    avg_k_L, avg_g_L = [], []
+    cur_k_L, cur_g_L = [], []
+    regret_k, regret_g = [], []
+    avg_score = []
+
+    for t in range(1, T + 1):
+        # set probabilities of both L, R for both kicker and goalie based on current weights
+        p_k = [w_k[i] / (w_k[0] + w_k[1]) for i in range(2)]
+        p_g = [w_g[i] / (w_g[0] + w_g[1]) for i in range(2)]
+
+        # update running sum of probabilities
+        sum_k = [sum_k[i] + p_k[i] for i in range(2)]
+        sum_g = [sum_g[i] + p_g[i] for i in range(2)]
+
+        # calculate losses for round t
+        # keep kicker action constant, vary p_goalie action * prob not scoring
+        loss_k = [sum(p_g[i] * (1 - table[i][j]) for i in range(2)) for j in range(2)] 
+        # keep goalie action constant, vary p_kicker action * prob scoring
+        loss_g = [sum(p_k[j] * table[i][j] for j in range(2)) for i in range(2)] 
+
+        # update weights based on losses (MW update)
+        w_k = [w_k[i] * (1 - hta * loss_k[i]) for i in range(2)]
+        w_g = [w_g[i] * (1 - hta * loss_k[i]) for i in range(2)]
+
+        # update actual and expected loss
+        actual_k += sum(p_k[j] * loss_k[j] for j in range(2))
+        actual_g += sum(p_g[i] * loss_g[i] for i in range(2))
+        always_k = [always_k[j] + loss_k[j] for j in range(2)]
+        always_g = [always_g[i] + loss_g[i] for i in range(2)]
+
+        # add expected scoring this round
+        total_score += sum(p_g[i] * p_k[j] * table[i][j] for i in range(2) for j in range(2))
+
+        # record history
+        avg_k_L.append(sum_k[0] / t) # curr average prob (left side only)
+        avg_g_L.append(sum_g[0] / t)
+        cur_k_L.append(p_k[0]) # curr probs (left side only)
+        cur_g_L.append(p_g[0])
+        # regret = actual loss vs. min loss from best action in hindsight
+        regret_k.append((actual_k - min(always_k)) / t) 
+        regret_g.append((actual_g - min(always_g)) / t)
+        avg_score.append(total_score / t) # avg chance of scoring among all rounds so far
+
+    return {
+        "avg_k_L": avg_k_L, "avg_g_L": avg_g_L,
+        "cur_k_L": cur_k_L, "cur_g_L": cur_g_L,
+        "regret_k": regret_k, "regret_g": regret_g,
+        "avg_score": avg_score,
+    }
+        
+
+        
+
+    
