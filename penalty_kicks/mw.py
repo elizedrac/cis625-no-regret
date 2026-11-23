@@ -9,7 +9,7 @@ import math
 TAU = 10000
 HTA = math.sqrt(math.log(2) / TAU) # optimal value as derived in class
 
-def run_mw(T = TAU, hta = HTA):
+def run_mw(T = TAU, hta = HTA, mode = "mw"):
     """Run T rounds of MW for both players with step size eta.
 
     Returns a record of per-round current mixes, running average mixes,
@@ -30,6 +30,8 @@ def run_mw(T = TAU, hta = HTA):
     regret_k, regret_g = [], []
     avg_score = []
 
+    prev_loss_k, prev_loss_g = [0, 0], [0, 0] # last round's losses for optimistic mw
+
     for t in range(1, T + 1):
         # set probabilities of both L, R for both kicker and goalie based on current weights
         p_k = [w_k[i] / (w_k[0] + w_k[1]) for i in range(2)]
@@ -46,8 +48,22 @@ def run_mw(T = TAU, hta = HTA):
         loss_g = [sum(p_k[j] * table[i][j] for j in range(2)) for i in range(2)] 
 
         # update weights based on losses (MW update)
-        w_k = [w_k[i] * (1 - hta * loss_k[i]) for i in range(2)]
-        w_g = [w_g[i] * (1 - hta * loss_g[i]) for i in range(2)]
+        if mode == "mw":
+            w_k = [w_k[i] * (1 - hta * loss_k[i]) for i in range(2)]
+            w_g = [w_g[i] * (1 - hta * loss_g[i]) for i in range(2)]
+        elif mode == "optimistic mw":
+            # add guess at next rounds loss to help current values converge as well
+            w_k = [w_k[i] * (1 - hta * (2*loss_k[i] - prev_loss_k[i])) for i in range(2)]
+            w_g = [w_g[i] * (1 - hta * (2*loss_g[i] - prev_loss_g[i])) for i in range(2)]
+        else:
+            raise ValueError(f"unknown mode: {mode}")
+
+        # renormalize weights to avoid exploding or vanishing values
+        w_k = [w / sum(w_k) for w in w_k]
+        w_g = [w / sum(w_g) for w in w_g]
+
+        if mode == "optimistic mw":
+            prev_loss_k, prev_loss_g = loss_k, loss_g
 
         # update actual and expected loss
         actual_k += sum(p_k[j] * loss_k[j] for j in range(2))
