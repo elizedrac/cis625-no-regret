@@ -93,11 +93,17 @@ def compare_mw_vs_optimistic(T=20000, eta=0.1, phase_rounds=3000):
     n = phase_rounds
     ax_path.plot(mw_history["cur_k_L"][:n], mw_history["cur_g_L"][:n], linewidth=0.7, label="MW")
     ax_path.plot(omw_history["cur_k_L"][:n], omw_history["cur_g_L"][:n], linewidth=0.7, label="Optimistic MW")
+    ax_path.plot(mw_history["cur_k_L"][n - 1], mw_history["cur_g_L"][n - 1], "s", color="C0",
+                 markersize=8, zorder=5, label=f"MW at round {n}")
+    ax_path.plot(omw_history["cur_k_L"][n - 1], omw_history["cur_g_L"][n - 1], "s", color="C1",
+                 markersize=8, zorder=5, label=f"Optimistic MW at round {n}")
+    ax_path.plot(mw_history["cur_k_L"][0], mw_history["cur_g_L"][0], "o", color="green",
+                 markersize=9, zorder=5, label="Start (both)")
     ax_path.plot(p_star, q_star, "k*", markersize=12, label="Equilibrium")
     ax_path.set_xlabel("Kicker current P(L)")
     ax_path.set_ylabel("Goalie current P(L)")
     ax_path.set_title(f"Current mixes, first {n} rounds")
-    ax_path.legend(loc="upper right")
+    ax_path.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, fontsize=8)
 
     t = range(1, T + 1)
     ax_dist.plot(t, dist(mw_history), label="MW")
