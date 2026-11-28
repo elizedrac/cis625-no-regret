@@ -10,10 +10,10 @@ from penalty_kicks.mw import run_mw
 TAU = 10000
 HTA = math.sqrt(math.log(2) / TAU) # optimal value as derived in class
 
-def run_optimistic_mw(T = TAU, eta = HTA):
+def run_optimistic_mw(T = TAU, hta = HTA):
     """Run T rounds of Optimistic MW for both players with step size eta.
 
     Returns the same tracked quantities as run_mw (current mixes, average
     mixes, cumulative regret per player, average scoring rate).
     """
-    return run_mw(T, eta, "optimistic mw")
+    return run_mw(T, hta, "optimistic mw")

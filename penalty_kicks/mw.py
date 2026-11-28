@@ -9,11 +9,12 @@ loss: w <- w * (1 - eta * (2 * loss - prev_loss)).
 """
 from penalty_kicks.game import get_scoring_table, exact_equilibrium
 import math
+import random
 
 TAU = 10000
 HTA = math.sqrt(math.log(2) / TAU) # optimal value as derived in class
 
-def run_mw(T = TAU, hta = HTA, mode = "mw"):
+def run_mw(T = TAU, hta = HTA, mode = "mw", gamma = 0, update = "linear"):
     """Run T rounds of MW for both players with step size eta.
 
     Returns a record of per-round current mixes, running average mixes,
@@ -41,6 +42,25 @@ def run_mw(T = TAU, hta = HTA, mode = "mw"):
         p_k = [w_k[i] / (w_k[0] + w_k[1]) for i in range(2)]
         p_g = [w_g[i] / (w_g[0] + w_g[1]) for i in range(2)]
 
+        # add exploration for gamma (n = 2), randomly sample action for k and g
+        # calculate expected loss
+        if mode == "bandit":
+            p_k = [(1 - gamma) * p_k[i] + gamma / 2 for i in range(2)]
+            p_g = [(1 - gamma) * p_g[i] + gamma / 2 for i in range(2)]  
+
+            kick = 0 if random.random() < p_k[0] else 1
+            dive = 0 if random.random() < p_g[0] else 1 
+
+            exp_loss_k = (1 - table[dive][kick]) / p_k[kick] # expected loss = loss_k
+            exp_loss_g = table[dive][kick] / p_g[dive]    
+
+            if update == "linear":
+                w_k[kick] *= (1 - hta * exp_loss_k)
+                w_g[dive] *= (1 - hta * exp_loss_g)
+            else:  # "exp" (EXP3 update)
+                w_k[kick] *= math.exp(-hta * exp_loss_k)
+                w_g[dive] *= math.exp(-hta * exp_loss_g)     
+
         # update running sum of probabilities
         sum_k = [sum_k[i] + p_k[i] for i in range(2)]
         sum_g = [sum_g[i] + p_g[i] for i in range(2)]
@@ -59,10 +79,12 @@ def run_mw(T = TAU, hta = HTA, mode = "mw"):
             # add guess at next rounds loss to help current values converge as well
             w_k = [w_k[i] * (1 - hta * (2*loss_k[i] - prev_loss_k[i])) for i in range(2)]
             w_g = [w_g[i] * (1 - hta * (2*loss_g[i] - prev_loss_g[i])) for i in range(2)]
+        elif mode == "bandit":
+            pass # weights already updated above from the sampled actions
         else:
             raise ValueError(f"unknown mode: {mode}")
 
-        # renormalize weights to avoid exploding or vanishing values
+        # renormalize weights to avoid exploding or vanishing values (needed for larger hta x T)
         w_k = [w / sum(w_k) for w in w_k]
         w_g = [w / sum(w_g) for w in w_g]
 
