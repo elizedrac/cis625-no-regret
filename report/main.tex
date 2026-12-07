@@ -38,7 +38,7 @@ have earned the highest total payoff if the player had used it every round
 against the opponent's actual sequence of actions. A zero-sum game is a
 game in which the players' payoffs sum to zero, no matter the outcome.
 This means that in a two-player zero-sum game, one player's gain is exactly
-equal to their opponent's loss. In a zero-sum game, when both players use a no-regret algorithm,
+equal to their opponent's loss. Additionally, when both players use a no-regret algorithm,
 such as the multiplicative weights (MW) algorithm, their average play
 approaches a Nash equilibrium. At equilibrium, neither player can improve
 their expected payoff by changing their strategy while their opponent's
@@ -54,12 +54,11 @@ players' average play and on their play in individual rounds by analyzing
 a standard penalty kick game. This game can be modeled as a \(2 \times 2\)
 zero-sum game in which the kicker can kick left or right and the goalie
 can dive left or right. Each combination of kick direction and dive
-direction is assigned a probability of a goal being scored, meaning the kicker's 
-payoff is that probability, while the goalie's is one minus it. Since the payoffs always sum to one, 
+direction is assigned a probability $p$ of a goal being scored, meaning the kicker's 
+payoff is $p$, while the goalie's is $1 - p$. Since the payoffs always sum to one, 
 this is a constant-sum game, which is equivalent to a zero-sum game. There is no pure-strategy equilibrium, given 
 that any player who always picks the same side can be easily exploited by their 
-opponent. At a Nash equilibrium of this game, each player minimizes their worst-case 
-expected loss.
+opponent. 
 \\
 \\
 We will start by finding the equilibrium mix for an arbitrary \(2 \times 2\) payoff matrix with a fully mixed equilibrium, to use 
