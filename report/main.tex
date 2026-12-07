@@ -19,7 +19,7 @@
 \newtheorem{definition}[theorem]{Definition}
 
 \title{No-Regret Learning in Zero-Sum Games}
-\author{Author Name}
+\author{Elize Dracopoulos and Sarah Mosalem}
 \date{}
 
 \begin{document}
@@ -29,12 +29,52 @@
 \section{Introduction}
 \label{sec:intro}
 % Page budget: ~1 page
-% TODO: the question: do no-regret dynamics find the minimax equilibrium of a
-%       zero-sum game, and how (average vs. current iterates)?
-% TODO: scope: results hold for any 2x2 zero-sum game with a fully mixed
-%       equilibrium; penalty kicks are the worked example.
-% TODO: contributions (bullet list): lecture results restated and proved,
-%       Optimistic MW analysis, bandit-feedback derivation, experiments.
+An algorithm has a no-regret guarantee if, over many rounds of a
+given game, a player's average loss relative to the best fixed action in
+hindsight approaches zero. The best fixed action is the action that would
+have earned the highest total payoff if the player had used it every round
+against the opponent's actual sequence of actions. A zero-sum game is a
+game in which the players' payoffs sum to zero, no matter the outcome.
+This means that in a two-player zero-sum game, one player's gain is exactly
+equal to their opponent's loss. In a zero-sum game, when both players use a no-regret algorithm,
+such as the multiplicative weights (MW) algorithm, their average play
+approaches a Nash equilibrium. At equilibrium, neither player can improve
+their expected payoff by changing their strategy while their opponent's
+strategy stays fixed. By observing the payoff each possible action would
+have earned against their opponent's choice each round, both players can
+learn their equilibrium mix through repeated play without knowing the full
+payoff matrix in advance. This guarantee applies to average play and does
+not address play on individual rounds.
+\\
+\\
+This report aims to examine the effect of no-regret learning on both
+players' average play and on their play in individual rounds by analyzing
+a standard penalty kick game. This game can be modeled as a \(2 \times 2\)
+zero-sum game in which the kicker can kick left or right and the goalie
+can dive left or right. Each combination of kick direction and dive
+direction is assigned a probability of a goal being scored, meaning the kicker's 
+payoff is that probability, while the goalie's is one minus it. Since the payoffs always sum to one, 
+this is a constant-sum game, which is equivalent to a zero-sum game. There is no pure-strategy equilibrium, given 
+that any player who always picks the same side can be easily exploited by their 
+opponent. At a Nash equilibrium of this game, each player minimizes their worst-case 
+expected loss.
+\\
+\\
+We will start by finding the equilibrium mix for an arbitrary \(2 \times 2\) payoff matrix with a fully mixed equilibrium, to use 
+as a baseline for comparison for each of our experiments. We also restate and prove the lecture's no-regret results,
+derive why Optimistic MW's current play spirals inward while MW's spirals outward, and derive a regret bound for bandit feedback. 
+Our experiments will look at three main categories. The first is comparing average play to individual-round 
+play under MW to see how each compares to the desired equilibrium mix. The second is how
+Optimistic MW, a variant of MW that also uses how each action's loss changed since the previous 
+round as a prediction of the next loss, affects individual play convergence. Finally, we will look at a bandit 
+feedback algorithm, where each player only observes the payoff of the action they chose, and 
+determine how it performs relative to the standard MW algorithm.
+\\
+\\
+Our results show that MW's average play successfully achieves the Nash equilibrium while current play strategies
+oscillate around and start to diverge from this equilibrium. Optimistic MW is able to reverse this
+drift, allowing the current play strategies to also converge. With bandit feedback, regret still goes down, 
+but much more slowly, and even after $10^6$ rounds the average strategies are only approaching equilibrium.
 
 % =====================================================================
 \section{Background}
@@ -109,7 +149,7 @@
 % TODO: optimism correction is O(eta^2).
 % TODO: E_{t+1} = E_t (1 +/- eta^2 ab).
 % TODO: eta^2 T = ln 2 under the lecture eta.
-% TODO: point to long algebra in Appendix~\ref{app:omw}.
+% TODO: point to long algebra in Appendix~\ref{app:omw} (from CIS 6250.png).
 % Notes from earlier draft:
 % Optimistic MW update (as implemented):
 %   w_{t+1}(a) = w_t(a)\,\bigl(1 - \eta\,(2\ell_t(a) - \ell_{t-1}(a))\bigr),  \ell_0 = 0.
@@ -277,6 +317,11 @@
 \section{Optimistic MW algebra}
 \label{app:omw}
 % TODO: long algebra for Section~\ref{sec:omw}.
+% Source: handwritten derivation in report/CIS 6250.png. Type it up here:
+% TODO: plain MW: Delta p = eta p(1-p)(l_R - l_L)/D_p; l_R - l_L = (B+C-A-D)(q-q*).
+% TODO: near equilibrium, x = p-p*, y = q-q*: Delta x ~ -eta*alpha*y, Delta y ~ +eta*beta*x.
+% TODO: E = beta x^2 + alpha y^2; plain MW: E_new = (1 + eta^2 alpha beta) E (spirals outward).
+% TODO: Optimistic MW: E_new ~ (1 - eta^2 alpha beta) E (spirals inward), dropping O(eta^3).
 
 \section{AI methodology}
 \label{app:ai}
