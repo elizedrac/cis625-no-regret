@@ -8,6 +8,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{natbib}
+\usepackage[title]{appendix}
 \usepackage{hyperref}
 % Build: tectonic report/main.tex
 
@@ -81,50 +82,156 @@ but much more slowly, and even after $10^6$ rounds the average strategies are on
 \section{Background}
 \label{sec:background}
 % Page budget: ~1.5-2 pages
+We consider a repeated game where in each of $T$ rounds, each player picks an action (possibly at random from a mix), and then every action receives a loss.
+Let $L_A$ be a player's total loss, and $L_i$ be the total loss of playing
+action $i$ in every round. Regret can then be defined as $R(T) = L_A - \min_i L_i$. An algorithm is no-regret
+if, for any sequence of losses, $R(T)/T$ approaches $0$ as $T$ grows.
 
 \subsection{Zero-sum games and minimax}
 \label{sec:minimax}
-% TODO: mixed strategies, expected payoff E(p,q), minimax theorem, value v.
-% Note from earlier draft:
-%   \max_p \min_q E(p,q) = \min_q \max_p E(p,q) = v.
+
+In a zero-sum, two-player game, player 1's expected loss under optimal play is the same no matter which player 
+chooses their mix first. Let $v_1^{\max}$ be player 1's expected loss when player 1 chooses their optimal mix 
+first and player 2 responds optimally, and let $v_1^{\min}$ be player 1's expected loss when player 2 chooses 
+their optimal mix first and player 1 responds optimally. Formally, if $\ell(p,q)$ is player 1's expected loss when player 
+1 plays mix $p$ and player 2 plays mix $q$, then $v_1^{\max} = \min_p \max_q \ell(p,q)$ and $v_1^{\min} = \max_q \min_p \ell(p,q)$.
+The minimax theorem states that $v_1^{\max} = v_1^{\min}$, and we call this common value $v$ the value of the game.
+The full lecture proof using a no-regret algorithm can be viewed in Appendix~\ref{app:minimax}, but the general idea is as follows.
+
+Since playing second gives that player the advantage of seeing their opponent's mix, clearly $v_1^{\min} \leq v_1^{\max}$. Now 
+suppose for the sake of contradiction that $v_1^{\max}$ is strictly greater than $v_1^{\min}$ by some positive number, $\gamma$. 
+No regret means player 1 does almost as well as their best fixed action against player 2's empirical play. This means
+their average loss must be at most $v_1^{\min}$ per round over $T$ rounds plus some small regret term. The same reasoning
+holds for player 2's loss. Using the fact that this game is zero-sum, we know that one player’s loss is exactly the other player’s gain. 
+We also know that player 2 going second is the same as player 1 going first. We can use these facts to substitute and create an inequality. 
+Player 1's average loss is now trapped between ``going-first loss minus a little'' and ``going-second loss plus a little''. 
+So the gap of $\gamma$ between the two can be no bigger than twice the average regret. Since a no-regret algorithm's average regret
+must approach $0$, this contradicts our assumption that $\gamma$ is some positive number. It thus follows that player order does not
+change player 1's optimal worst-case loss against their opponent's play. 
+
+In the context of our $2\times 2$ penalty kick game, this means that an equilibrium always exists (a pair of mixes $(p^*, q^*)$ with $\ell(p^*, q) \le \ell(p^*, q^*) \le \ell(p, q^*)$
+for all $p$ and $q$, so neither player can lower their loss by switching). This is because the mixes that achieve the min and max 
+are each a best response to the other, and each player's equilibrium mix guarantees them their best possible worst-case loss no matter what the opponent does.
+
 
 \subsection{The $2\times 2$ game}
 \label{sec:2x2}
-% TODO: general table with entries A, B, C, D (booktabs table).
-% TODO: general formulas for p*, q*, value.
-% TODO: indifference derivation.
-% TODO: plug in my table: p* = 23/61, q* = 25/61, value ~ 80.4%.
-% Notes from earlier draft:
-% Scoring table, rows = goalie dive i, columns = kicker kick j:
-%            kicker L    kicker R
-%   goalie L   A = 0.58    B = 0.94
-%   goalie R   C = 0.96    D = 0.71
-%
-% p = kicker P(L), q = goalie P(L). Kicker's expected scoring rate:
-%   E(p,q) = A\,pq + B\,(1-p)q + C\,p(1-q) + D\,(1-p)(1-q).
-%
-% Losses for MW: kicker \ell = 1 - P(score), goalie \ell = P(score).
-%
-% Equilibrium from indifference:
-%   kicker makes goalie indifferent: Ap + B(1-p) = Cp + D(1-p)
-%     \Rightarrow p^* = \frac{D - B}{A - B - C + D} = \frac{23}{61} \approx 0.377
-%   goalie makes kicker indifferent: Aq + C(1-q) = Bq + D(1-q)
-%     \Rightarrow q^* = \frac{D - C}{A - B - C + D} = \frac{25}{61} \approx 0.410
-%   value: v = E(p^*, q^*) = \frac{AD - BC}{A - B - C + D} \approx 0.804
+Now, turning to our $2\times 2$ penalty kick game, let us define the following:
 
+% Definitions
+\[
+  M = \begin{pmatrix} A & B \\ C & D \end{pmatrix},
+  \qquad
+  p = P(\text{kicker goes left}),
+  \qquad
+  q = P(\text{goalie goes left})
+\]
+
+We can more formally write out $M$ as a payoff table as follows:
+
+\begin{table}[!htbp]
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+     & Kicker L & Kicker R \\
+    \midrule
+    Goalie L & $A$ & $B$ \\
+    Goalie R & $C$ & $D$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Probability of scoring (kicker payoff). Rows are the goalie's dive, columns are the kicker's shot.}
+  \label{tab:general}
+\end{table}
+
+Next, let $E(p, q)$ be the expected payoff of the kicker. Then:
+
+\[
+  E(p,q) = A\,pq + B\,(1-p)q + C\,p(1-q) + D\,(1-p)(1-q)
+\]
+
+We can thus define each player's loss as follows:
+\[
+  \ell_{\text{kicker}}(p,q) = 1 - E(p,q),
+  \qquad
+  \ell_{\text{goalie}}(p,q) = E(p,q)
+\]
+
+At Nash equilibrium, the kicker needs to maximize their minimum score, assuming the goalie always responds
+optimally. More formally, they need to choose $p$ to maximize $\min_q E(p, q)$. This occurs
+when the expected value of the kicker scoring given the goalie goes left ($Ap + B(1-p)$) is exactly equal to the
+expected value of the kicker scoring given goalie chooses right ($Cp + D(1-p)$). Similarly, the goalie needs to 
+minimize the kicker's maximum score, assuming the kicker always responds to their action optimally. We can express
+this as choosing $q$ to minimize $\max_p E(p, q)$. This occurs when the kicker's expected score from shooting left ($Aq + C(1-q)$) is exactly equal to
+their expected score from shooting right ($Bq + D(1-q)$). 
+
+% General derivation
+Solving for the kicker's max-min:
+\begin{align*}
+  Ap + B(1-p) &= Cp + D(1-p) \\
+  p^* &= \frac{D - B}{A - B - C + D}
+\end{align*}
+Similarly, solving for the goalie's min-max:
+\begin{align*}
+  Aq + C(1-q) &= Bq + D(1-q) \\
+  q^* &= \frac{D - C}{A - B - C + D}
+\end{align*}
+Taking the kicker as player 1 with loss $1 - E(p,q)$, we have $v_1^{\max} = 1 - \max_p \min_q E(p,q)$ and
+$v_1^{\min} = 1 - \min_q \max_p E(p,q)$, so by the minimax theorem (and plugging into our above equation for $E(p,q)$):
+\[
+  \max_p \min_q E(p,q) = \min_q \max_p E(p,q) = E(p^*, q^*) = \frac{AD - BC}{A - B - C + D}
+\]
+
+The goal is to compare all experimental values to these derived equations for the Nash equilibrium values. As such, we chose
+arbitrary values for $A, B, C$ and $D$, in order to have solutions to directly compare our results. We chose the following:
+% Our values
+\begin{table}[!htbp]
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+     & Kicker L & Kicker R \\
+    \midrule
+    Goalie L & $A = 0.58$ & $B = 0.94$ \\
+    Goalie R & $C = 0.96$ & $D = 0.71$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Probability of scoring used in all experiments.}
+  \label{tab:values}
+\end{table}
+
+Plugging into the optimal mixes:
+\begin{align*}
+  p^* &= \frac{D - B}{A - B - C + D} = \frac{0.71 - 0.94}{0.58 - 0.94 - 0.96 + 0.71}
+    = \frac{-0.23}{-0.61} = \frac{23}{61} \approx 0.377 \\
+  q^* &= \frac{D - C}{A - B - C + D} = \frac{0.71 - 0.96}{0.58 - 0.94 - 0.96 + 0.71}
+    = \frac{-0.25}{-0.61} = \frac{25}{61} \approx 0.410
+\end{align*}
+
+The equilibrium scoring chance is thus:
+\begin{align*}
+  E(p^*, q^*) &= \frac{(0.58)(0.71) - (0.94)(0.96)}{0.58 - 0.94 - 0.96 + 0.71}
+    = \frac{-0.4906}{-0.61} \approx 0.804 \\
+  v = 1 - E(p^*, q^*) = P(\text{goalie saves}) &= 1 - 0.804 = 0.196
+\end{align*}
+
+These solutions exemplify the minimax theorem from Section~\ref{sec:minimax} in our game. The kicker's mix $p^*$ guarantees a scoring
+chance of at least $0.804$ no matter how the goalie dives, the goalie's mix $q^*$ holds the kicker to at most $0.804$
+no matter where the kicker shoots, and so both guarantees meet at $0.804$. In terms of the kicker's loss, the value of the game is $v \approx 0.196$.
 % =====================================================================
 \section{Theory}
 \label{sec:theory}
-% Page budget: ~5-6 pages
+% Page budget: ~7-8 pages (main focus: full Optimistic MW and bandit derivations, not done in lecture)
 
-\subsection{No-regret learning}
+\subsection{MW as no-regret learning}
 \label{sec:noregret}
-% TODO: define regret (definition environment).
-% TODO: Theorem 1: MW regret bound, choice of eta.
-% TODO: Theorem 2: safety level.
-% TODO: Theorem 3: minimax via no-regret, short proof sketch.
-% TODO: Theorem 4: empirical distributions -> Nash.
-% TODO: point to full proofs in Appendix~\ref{app:proofs}.
+% Regret is defined in Section~\ref{sec:background}; refer back to it here.
+% TODO: Theorem 1: MW regret bound L_A <= min_i L_i + 2 sqrt(T ln n), with eta = sqrt(ln n / T).
+% TODO:   2-3 sentence sketch: total weight Z shrinks when MW suffers loss but stays above the best
+% TODO:   action's weight; compare and pick eta to balance terms. Full proof: Appendix~\ref{app:mw}.
+% TODO: Theorem 2: safety level. Statement + 1-2 sentence sketch. Full proof: Appendix~\ref{app:safety}.
+% TODO: Theorem 3: minimax via no-regret. Already covered in Section~\ref{sec:minimax}; refer back
+% TODO:   (full proof: Appendix~\ref{app:minimax}).
+% TODO: Theorem 4: empirical distributions -> Nash. Statement + short sketch. Full proof: Appendix~\ref{app:nash}.
+% Keep this subsection short (lecture results); full proofs live in Appendix~\ref{app:proofs}.
 % Notes from earlier draft:
 % Regret of a player after T rounds (losses in [0,1], n actions):
 %   R_T = \sum_{t=1}^T \langle p_t, \ell_t \rangle - \min_{a} \sum_{t=1}^T \ell_t(a),
@@ -150,7 +257,12 @@ but much more slowly, and even after $10^6$ rounds the average strategies are on
 % TODO: optimism correction is O(eta^2).
 % TODO: E_{t+1} = E_t (1 +/- eta^2 ab).
 % TODO: eta^2 T = ln 2 under the lecture eta.
-% TODO: point to long algebra in Appendix~\ref{app:omw} (from CIS 6250.png).
+% TODO: full derivation goes HERE in the main text (source: handwritten derivation in report/CIS 6250.png):
+% TODO:   plain MW: Delta p = eta p(1-p)(l_R - l_L)/D_p; l_R - l_L = (B+C-A-D)(q-q*).
+% TODO:   near equilibrium, x = p-p*, y = q-q*: Delta x ~ -eta*alpha*y, Delta y ~ +eta*beta*x.
+% TODO:   E = beta x^2 + alpha y^2; plain MW: E_new = (1 + eta^2 alpha beta) E (spirals outward).
+% TODO:   Optimistic MW: E_new ~ (1 - eta^2 alpha beta) E (spirals inward), dropping O(eta^3).
+% If the O(eta^3) expansion gets long, move only that algebra to an appendix; keep every real step here.
 % Notes from earlier draft:
 % Optimistic MW update (as implemented):
 %   w_{t+1}(a) = w_t(a)\,\bigl(1 - \eta\,(2\ell_t(a) - \ell_{t-1}(a))\bigr),  \ell_0 = 0.
@@ -175,7 +287,7 @@ but much more slowly, and even after $10^6$ rounds the average strategies are on
 % TODO: regret bound.
 % TODO: gamma / eta tuning: gamma = (2 ln 2 / T)^(1/3), eta = gamma^2 / 2.
 % TODO: comparison with EXP3: gamma = sqrt(2 ln 2 / ((e-1) T)), eta = gamma / 2.
-% TODO: point to full derivation in Appendix~\ref{app:bandit}.
+% TODO: full derivation goes HERE in the main text (source: "Bandit Update" section of notes).
 
 % =====================================================================
 \section{Experiments}
@@ -305,27 +417,87 @@ but much more slowly, and even after $10^6$ rounds the average strategies are on
 \bibliography{references}
 
 % =====================================================================
-\appendix
+\clearpage
+\begin{appendices}
 
 \section{Proofs of lecture results}
 \label{app:proofs}
 % TODO: full proofs of Theorems 1-4.
 
-\section{Bandit regret derivation}
-\label{app:bandit}
-% TODO: full derivation for Section~\ref{sec:bandit}.
+\subsection{Minimax theorem via no-regret}
+\label{app:minimax}
 
-\section{Optimistic MW algebra}
-\label{app:omw}
-% TODO: long algebra for Section~\ref{sec:omw}.
-% Source: handwritten derivation in report/CIS 6250.png. Type it up here:
-% TODO: plain MW: Delta p = eta p(1-p)(l_R - l_L)/D_p; l_R - l_L = (B+C-A-D)(q-q*).
-% TODO: near equilibrium, x = p-p*, y = q-q*: Delta x ~ -eta*alpha*y, Delta y ~ +eta*beta*x.
-% TODO: E = beta x^2 + alpha y^2; plain MW: E_new = (1 + eta^2 alpha beta) E (spirals outward).
-% TODO: Optimistic MW: E_new ~ (1 - eta^2 alpha beta) E (spirals inward), dropping O(eta^3).
+Consider a two-player zero-sum game with $n$ actions per player. As in lecture, let $\ell(p,q)$ be the expected
+loss of player 1 when player 1 plays mixed strategy $p$ and player 2 plays mixed strategy $q$. Given the game is 
+zero-sum, player 2's loss is $-\ell(p,q)$. Let $v_1^{\max}$ be the expected loss if player 1 moves first and player 
+2 picks the most harmful response such that $v_1^{\max} = \min_p \max_q \ell(p,q)$. Similarly, let $v_1^{\min}$ be 
+the expected loss if player 2 moves first, and player 1 optimally responds such that $v_1^{\min} = \max_q \min_p \ell(p,q)$.
+The player who plays second has the advantage given that they are able to view their opponents mix before deciding on their move.
+It thus follows that $v_1^{\min} \le v_1^{\max}$.
+
+\paragraph{Claim.} We will show that in zero-sum games, $v_1^{\min} = v_1^{\max}$.
+
+\begin{proof}
+Suppose for contradiction that $v_1^{\max} = v_1^{\min} + \gamma$ for some $\gamma > 0$. Let both
+players run a no-regret algorithm for $T$ rounds, with regret at most $R = R(T)$. Let $L_1$ and $L_2$
+be the players' total losses, and let $\hat{P}_1$ and $\hat{P}_2$ be their empirical action
+distributions (how often each player picks each action over the $T$ rounds).
+
+Since player 1 has loss of at most $v_1^{\min}$ for their best response to any fixed mix of player 2, 
+including player 2's empirical mix $\hat{P}_2$, 
+player 1's best action loses at most $v_1^{\min}$ per round against $\hat{P}_2$. Over $T$ rounds, 
+player 1's total loss playing that same best action every round becomes at most $Tv_1^{\min}$.
+By definition of regret, $R_1(T) = L_1 - \text{(best fixed action total loss)} \le R$, where $Tv_1^{\min}$ is an upper 
+bound on the best fixed action total loss by our above logic. Thus:
+
+\[
+  L_1 \le T v_1^{\min} + R,
+  \qquad\text{and similarly}\qquad
+  L_2 \le T v_2^{\min} + R.
+\]
+Since the game is zero-sum, $L_1 = -L_2$. Also since player 2 moving last is the same as player 1 moving first, 
+$v_2^{\min} = -v_1^{\max}$ and vice versa.
+Substituting into the above bound on $L_2$:
+\[
+  -L_1 \le -T v_1^{\max} + R
+  \quad\Longrightarrow\quad
+  L_1 \ge T v_1^{\max} - R.
+\]
+Combining with the bound on $L_1$:
+\[
+  T v_1^{\min} + R \;\ge\; L_1 \;\ge\; T v_1^{\max} - R
+  \quad\Longrightarrow\quad
+  v_1^{\max} - \frac{R}{T} \le v_1^{\min} + \frac{R}{T}.
+\]
+Using $v_1^{\max} = v_1^{\min} + \gamma$, this gives:
+\[
+  \gamma \le \frac{2R}{T}.
+\]
+% TODO: once Theorem 1 (MW regret bound) exists in Section 3.1, give it \label{thm:mw-regret}
+% and replace ``Theorem 1'' below with Theorem~\ref{thm:mw-regret}.
+By Theorem 1, for MW, $R/T \to 0$ as $T \to \infty$, so $2R/T \to 0$. This contradicts $\gamma > 0$. It follows that
+$v_1^{\min} = v_1^{\max}$.
+\end{proof}
+
+The proof also shows that $L_1/T$ is within $R/T$ of the value $v_1 = v_1^{\min} = v_1^{\max}$, so the
+average payoff under no-regret play is close to optimal.
+
+\subsection{MW regret bound}
+\label{app:mw}
+% TODO: full proof of Theorem 1 from notes (item 1: MW algorithm regret bound).
+
+\subsection{Safety level}
+\label{app:safety}
+% TODO: full proof of Theorem 2 from notes (item 2: no-regret player vs. arbitrary opponent).
+
+\subsection{Empirical distributions and Nash equilibrium}
+\label{app:nash}
+% TODO: full proof of Theorem 4 from notes (item 4: empirical distributions -> Nash).
 
 \section{AI methodology}
 \label{app:ai}
 % TODO: how AI tools were used (see ai_log.md).
+
+\end{appendices}
 
 \end{document}
