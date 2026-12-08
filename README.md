@@ -1,6 +1,6 @@
 # cis625-no-regret
 
-No-regret learning dynamics (MW, Optimistic MW, bandit, CFR) in zero-sum games: penalty kicks and Kuhn poker.
+No-regret learning dynamics (MW, Optimistic MW, bandit) in a zero-sum penalty kick game.
 
 ## How to run
 
@@ -37,7 +37,3 @@ Runs MW self-play for T = 100000 rounds with the lecture eta = sqrt(ln 2 / T), t
 ```
 python -c "from penalty_kicks.game import exact_equilibrium; print(exact_equilibrium())"
 ```
-
-### Kuhn poker experiments
-
-TODO
