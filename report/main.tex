@@ -9,6 +9,9 @@
 \usepackage{booktabs}
 \usepackage{natbib}
 \usepackage[title]{appendix}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{placeins}
 \usepackage{hyperref}
 % Build: tectonic report/main.tex
 
@@ -63,19 +66,19 @@ opponent.
 \\
 \\
 We will start by finding the equilibrium mix for an arbitrary \(2 \times 2\) payoff matrix with a fully mixed equilibrium, to use 
-as a baseline for comparison for each of our experiments. We also restate and prove the lecture's no-regret results,
+as a baseline for comparison for each of our experiments. We also restate and prove the lecture's no-regret results \citep{kearns2026notes},
 derive why Optimistic MW's current play spirals inward while MW's spirals outward, and derive a regret bound for bandit feedback. 
 Our experiments will look at three main categories. The first is comparing average play to individual-round 
 play under MW to see how each compares to the desired equilibrium mix. The second is how
-Optimistic MW, a variant of MW that also uses how each action's loss changed since the previous 
+Optimistic MW \citep{daskalakis2018training}, a variant of MW that also uses how each action's loss changed since the previous 
 round as a prediction of the next loss, affects individual play convergence. Finally, we will look at a bandit 
-feedback algorithm, where each player only observes the payoff of the action they chose, and 
+feedback algorithm \citep{auer2002nonstochastic}, where each player only observes the payoff of the action they chose, and 
 determine how it performs relative to the standard MW algorithm.
 \\
 \\
 Our results show that MW's average play successfully achieves the Nash equilibrium while current play strategies
-oscillate around and start to diverge from this equilibrium. Optimistic MW is able to reverse this
-drift, allowing the current play strategies to also converge. With bandit feedback, regret still goes down, 
+oscillate around and start to diverge from this equilibrium \citep{bailey2018multiplicative}. Optimistic MW is able to reverse this
+drift, allowing the current play strategies to also converge \citep{daskalakis2019lastiterate}. With bandit feedback, regret still goes down, 
 but much more slowly, and even after $10^6$ rounds the average strategies are only approaching equilibrium.
 
 % =====================================================================
@@ -96,13 +99,13 @@ first and player 2 responds optimally, and let $v_1^{\min}$ be player 1's expect
 their optimal mix first and player 1 responds optimally. Formally, if $\ell(p,q)$ is player 1's expected loss when player 
 1 plays mix $p$ and player 2 plays mix $q$, then $v_1^{\max} = \min_p \max_q \ell(p,q)$ and $v_1^{\min} = \max_q \min_p \ell(p,q)$.
 The minimax theorem states that $v_1^{\max} = v_1^{\min}$, and we call this common value $v$ the value of the game.
-The full lecture proof using a no-regret algorithm can be viewed in Appendix~\ref{app:minimax}, but the general idea is as follows.
+The full lecture proof \citep{kearns2026notes} using a no-regret algorithm can be viewed in Appendix~\ref{app:minimax}, but the general idea is as follows.
 
 Since playing second gives that player the advantage of seeing their opponent's mix, clearly $v_1^{\min} \leq v_1^{\max}$. Now 
 suppose for the sake of contradiction that $v_1^{\max}$ is strictly greater than $v_1^{\min}$ by some positive number, $\gamma$. 
 No regret means player 1 does almost as well as their best fixed action against player 2's empirical play. This means
 their average loss must be at most $v_1^{\min}$ per round over $T$ rounds plus some small regret term. The same reasoning
-holds for player 2's loss. Using the fact that this game is zero-sum, we know that one player’s loss is exactly the other player’s gain. 
+holds for player 2's loss. Using the fact that this game is zero-sum, we know that one player's loss is exactly the other player's gain. 
 We also know that player 2 going second is the same as player 1 going first. We can use these facts to substitute and create an inequality. 
 Player 1's average loss is now trapped between ``going-first loss minus a little'' and ``going-second loss plus a little''. 
 So the gap of $\gamma$ between the two can be no bigger than twice the average regret. Since a no-regret algorithm's average regret
@@ -217,6 +220,7 @@ These solutions exemplify the minimax theorem from Section~\ref{sec:minimax} in 
 chance of at least $0.804$ no matter how the goalie dives, the goalie's mix $q^*$ holds the kicker to at most $0.804$
 no matter where the kicker shoots, and so both guarantees meet at $0.804$. In terms of the kicker's loss, the value of the game is $v \approx 0.196$.
 % =====================================================================
+\FloatBarrier
 \section{Theory}
 \label{sec:theory}
 % Page budget: ~7-8 pages (main focus: full Optimistic MW and bandit derivations, not done in lecture)
@@ -249,9 +253,25 @@ no matter where the kicker shoots, and so both guarantees meet at $0.804$. In te
 % No-regret => equilibrium: if the kicker and goalie have average regret
 % \le \epsilon_k and \epsilon_g, the average strategies (\bar p, \bar q) form an
 % (\epsilon_k + \epsilon_g)-approximate Nash equilibrium.
+The first algorithm we will look at in our experiments is the multiplicative weights algorithm (MW). This algorithm
+is considered a no-regret algorithm, meaning its average regret $R(T)/T$ approaches $0$ as $T$ increases. As we will see
+in a later theorem, this also means both players' average strategies $p$ and $q$ approach the equilibrium values derived
+above. The full lecture proof can be viewed in Appendix~\ref{app:mw}, but the general idea is 
+as follows:
+
+% Theorem 2 (safety level)
+Appendix~\ref{app:safety}
+
+% Minimax via no-regret: refer back
+Section~\ref{sec:minimax}, Appendix~\ref{app:minimax}
+
+% Theorem (empirical distributions -> Nash)
+Appendix~\ref{app:nash}
 
 \subsection{Optimistic MW}
 \label{sec:omw}
+% Cite here when written: \citet{daskalakis2018training} (update rule), \citet{bailey2018multiplicative} (MW drifts out),
+% \citet{daskalakis2019lastiterate} (Optimistic MW last-iterate convergence).
 % TODO: update rule.
 % TODO: mixes and losses move O(eta) per round.
 % TODO: optimism correction is O(eta^2).
@@ -281,6 +301,7 @@ no matter where the kicker shoots, and so both guarantees meet at $0.804$. In te
 
 \subsection{Bandit feedback}
 \label{sec:bandit}
+% Cite here when written: \citet{auer2002nonstochastic} (EXP3 and its bound).
 % TODO: exploration (mix in gamma uniform).
 % TODO: importance-weighted loss estimator; unbiasedness.
 % TODO: validity condition (estimated losses stay in range for the update).
@@ -290,6 +311,7 @@ no matter where the kicker shoots, and so both guarantees meet at $0.804$. In te
 % TODO: full derivation goes HERE in the main text (source: "Bandit Update" section of notes).
 
 % =====================================================================
+\FloatBarrier
 \section{Experiments}
 \label{sec:experiments}
 % Page budget: ~4-5 pages
@@ -302,6 +324,7 @@ no matter where the kicker shoots, and so both guarantees meet at $0.804$. In te
 
 \subsection{Plain MW}
 \label{sec:exp-mw}
+Algorithm~\ref{alg:mw} (Appendix~\ref{app:algorithms})
 % TODO: results; tie to Theorems 1-4.
 % Notes from earlier draft:
 % \eta = \sqrt{\ln 2 / T}, T = 100000.
@@ -330,8 +353,10 @@ no matter where the kicker shoots, and so both guarantees meet at $0.804$. In te
   \label{fig:mw-current-vs-average}
 \end{figure}
 
+\FloatBarrier
 \subsection{Optimistic vs.\ plain MW}
 \label{sec:exp-omw}
+Algorithm~\ref{alg:omw} (Appendix~\ref{app:algorithms})
 % TODO: results; tie to Section~\ref{sec:omw}.
 % Notes from earlier draft:
 % Distance of current strategy from equilibrium:
@@ -363,8 +388,10 @@ no matter where the kicker shoots, and so both guarantees meet at $0.804$. In te
   \label{fig:convergence-vs-regret-tradeoff}
 \end{figure}
 
+\FloatBarrier
 \subsection{Bandit feedback}
 \label{sec:exp-bandit}
+Algorithm~\ref{alg:bandit} (Appendix~\ref{app:algorithms})
 % TODO: results; tie to Section~\ref{sec:bandit}.
 
 \begin{figure}[!htbp]
@@ -404,6 +431,7 @@ no matter where the kicker shoots, and so both guarantees meet at $0.804$. In te
 \end{figure}
 
 % =====================================================================
+\FloatBarrier
 \section{Discussion}
 \label{sec:discussion}
 % Page budget: ~1 page
@@ -422,7 +450,6 @@ no matter where the kicker shoots, and so both guarantees meet at $0.804$. In te
 
 \section{Proofs of lecture results}
 \label{app:proofs}
-% TODO: full proofs of Theorems 1-4.
 
 \subsection{Minimax theorem via no-regret}
 \label{app:minimax}
@@ -432,7 +459,7 @@ loss of player 1 when player 1 plays mixed strategy $p$ and player 2 plays mixed
 zero-sum, player 2's loss is $-\ell(p,q)$. Let $v_1^{\max}$ be the expected loss if player 1 moves first and player 
 2 picks the most harmful response such that $v_1^{\max} = \min_p \max_q \ell(p,q)$. Similarly, let $v_1^{\min}$ be 
 the expected loss if player 2 moves first, and player 1 optimally responds such that $v_1^{\min} = \max_q \min_p \ell(p,q)$.
-The player who plays second has the advantage given that they are able to view their opponents mix before deciding on their move.
+The player who plays second has the advantage given that they are able to view their opponent's mix before deciding on their move.
 It thus follows that $v_1^{\min} \le v_1^{\max}$.
 
 \paragraph{Claim.} We will show that in zero-sum games, $v_1^{\min} = v_1^{\max}$.
@@ -484,15 +511,202 @@ average payoff under no-regret play is close to optimal.
 
 \subsection{MW regret bound}
 \label{app:mw}
-% TODO: full proof of Theorem 1 from notes (item 1: MW algorithm regret bound).
+
+Consider a player with $n$ actions playing for $T$ rounds, where every action $i$ receives a loss
+$\ell_t^i \in [0,1]$ in round $t$. As in lecture, the MW algorithm with learning rate $\eta \le 1/2$ works as follows:
+
+First, initialize $w_1^i = 1$ for every action $i$, so the total weight is $Z_1 = \sum_i w_1^i = n$. In each round $t$, play each 
+action $i$ with probability $p_t^i = w_t^i / Z_t$. Observe every action's loss $\ell_t^i$ and update $w_{t+1}^i = w_t^i (1 - \eta \ell_t^i)$.
+Let $\ell_t^A = \sum_i p_t^i \ell_t^i$ be MW's expected loss in round $t$, $L_A = \sum_t \ell_t^A$ be MW's total
+loss, and $L_i = \sum_t \ell_t^i$ be the total loss of playing action $i$ in every round.
+
+\paragraph{Claim.} We will show that with $\eta = \sqrt{\ln n / T}$, $L_A \le \min_i L_i + 2\sqrt{T \ln n}$.
+
+\begin{proof}
+We bound the total weight $Z_{T+1}$ from above and below.
+
+\emph{Upper bound.} Each round, the total weight shrinks by MW's expected loss:
+\[
+  Z_{t+1} = \sum_i w_t^i (1 - \eta \ell_t^i) = Z_t - \eta \sum_i w_t^i \ell_t^i
+\]
+Factoring out $Z_t$ and using $p_t^i = w_t^i / Z_t$:
+\[
+  Z_{t+1} = Z_t \Bigl(1 - \eta \sum_i \frac{w_t^i}{Z_t}\, \ell_t^i\Bigr)
+  = Z_t \Bigl(1 - \eta \sum_i p_t^i \ell_t^i\Bigr)
+  = Z_t (1 - \eta \ell_t^A)
+\]
+Applying this recursion $T$ times, starting from $Z_1 = n$:
+\[
+  Z_{T+1} = Z_1 \prod_{t=1}^T (1 - \eta \ell_t^A) = n \prod_{t=1}^T (1 - \eta \ell_t^A)
+\]
+Taking logs and using the fact that $\ln(1 - x) \le -x$ for all $x < 1$:
+\[
+  \ln Z_{T+1} \le \ln n - \eta L_A
+\]
+What this means is that the more MW loses, the smaller $Z_{T+1}$.
+
+
+\emph{Lower bound.} Since $Z_{T+1} = \sum_k w_{T+1}^k$ is a sum of nonnegative weights, for every action $i$ the
+total weight is at least that action's weight:
+\[
+  Z_{T+1} \ge w_{T+1}^i
+\]
+Each round multiplies action $i$'s weight by $(1 - \eta \ell_t^i)$, starting from $w_1^i = 1$:
+\[
+  w_{T+1}^i = w_1^i \prod_{t=1}^T (1 - \eta \ell_t^i) = \prod_{t=1}^T (1 - \eta \ell_t^i)
+\]
+Taking logs and using $\ln(1 - x) \ge -x - x^2$ for $0 \le x \le 1/2$, together with $(\ell_t^i)^2 \le 1$:
+\[
+  \ln Z_{T+1} \ge \sum_{t=1}^T \ln(1 - \eta \ell_t^i)
+  \ge \sum_{t=1}^T \bigl(-\eta \ell_t^i - \eta^2 (\ell_t^i)^2\bigr)
+  \ge -\eta L_i - \eta^2 T
+\]
+
+\emph{Combining.} Putting the two bounds together:
+\[
+  -\eta L_i - \eta^2 T \le \ln n - \eta L_A
+  \quad\Longrightarrow\quad
+  L_A \le L_i + \frac{\ln n}{\eta} + \eta T
+\]
+The last two terms are the regret. To balance them, we set $\frac{\ln n}{\eta} = \eta T$, which gives
+$\eta = \sqrt{\ln n / T}$. Since this holds for every action $i$, in particular the best one:
+\[
+  L_A \le \min_i L_i + 2\sqrt{T \ln n}
+\]
+\end{proof}
+
+The regret is therefore $R(T) \le 2\sqrt{T \ln n}$, so the average regret $R(T)/T \le 2\sqrt{\ln n / T}$ approaches
+$0$ as $T$ grows. It thus follows that MW is a no-regret algorithm.
 
 \subsection{Safety level}
 \label{app:safety}
-% TODO: full proof of Theorem 2 from notes (item 2: no-regret player vs. arbitrary opponent).
+
+Consider player 1 running a no-regret algorithm with regret at most $R(T)$ against an arbitrary opponent. Let
+$v_1 = \min_p \max_q \ell(p,q)$ be player 1's safety level, the lowest average loss player 1 can guarantee even if the
+opponent plays as well as possible. Let $\hat{P}_2$ be the opponent's empirical distribution (how often they pick
+each action over the $T$ rounds).
+
+\paragraph{Claim.} We will show that no matter what the opponent does:
+\[
+  \frac{L_1}{T} \le v_1 + \frac{R(T)}{T}
+\]
+
+\begin{proof}
+Player 1's safety mix guarantees loss at most $v_1$ against any opponent mix, including $\hat{P}_2$. The safety
+mix's loss against $\hat{P}_2$ is an average of its single actions' losses, so at least one single action $i^*$
+has loss at most $v_1$ against $\hat{P}_2$. Over $T$ rounds, the total loss of action $i^*$ is then:
+\[
+  L_{i^*} \le T v_1
+\]
+By no regret:
+\[
+  L_1 \le L_{i^*} + R(T) \le T v_1 + R(T)
+  \quad\Longrightarrow\quad
+  \frac{L_1}{T} \le v_1 + \frac{R(T)}{T}
+\]
+\end{proof}
+
+For MW, $R(T) \le 2\sqrt{T \ln n}$, so $R(T)/T \to 0$ as $T$ grows. What this means is that a no-regret player 
+cannot be exploited by more than $R(T)/T$, and furthermore, against a weak opponent, it can learn to do better than its safety level.
 
 \subsection{Empirical distributions and Nash equilibrium}
 \label{app:nash}
-% TODO: full proof of Theorem 4 from notes (item 4: empirical distributions -> Nash).
+
+When both players run no-regret, each player's average mix is nearly optimal. It guarantees almost the safety
+level, so the opponent cannot exploit it by much. Let both players run a no-regret algorithm for $T$ rounds with
+regret at most $R = R(T)$, and let $\hat{P}_1$ and $\hat{P}_2$ be their empirical distributions. Let $v$ be the
+value of the game, and write $\ell_1(\hat{P}_1, j)$ for player 1's average loss with mix $\hat{P}_1$ when player 2
+plays action $j$.
+
+\paragraph{Claim.} We will show that for every action $j$ of player 2:
+\[
+  \ell_1(\hat{P}_1, j) \le v + \frac{2R}{T}
+\]
+and similarly for player 2.
+
+\begin{proof}
+Suppose player 2 had always played action $j$. Since player 2 runs a no-regret algorithm:
+\[
+  L_2 \le (\text{Player 2 loss of always playing } j) + R
+\]
+
+Since the game is zero-sum, $L_2 = -L_1$, and each round player 2's loss from playing $j$ is the negative of
+player 1's loss against $j$, so summing over rounds:
+\[
+  \text{Player 2 loss of always playing } j = -T\,\ell_1(\hat{P}_1, j)
+\]
+Substituting $-L_1$ for $L_2$:
+\[
+  -L_1 \le -T\,\ell_1(\hat{P}_1, j) + R
+  \quad\Longrightarrow\quad
+  \ell_1(\hat{P}_1, j) \le \frac{L_1}{T} + \frac{R}{T}
+\]
+From the above safety level bound (Appendix~\ref{app:safety}), and $v_1 = v$ by the minimax theorem (Appendix~\ref{app:minimax}), $L_1/T \le v + R/T$. Therefore:
+\[
+  \ell_1(\hat{P}_1, j) \le v + \frac{2R}{T}
+\]
+The same argument holds for player 2.
+\end{proof}
+
+Therefore, player 1's average mix $\hat{P}_1$ loses at most $2R/T$ more than the optimal value $v$ against any action of player 2
+and vice versa. It follows that, as $R/T \to 0$, the pair of average mixes approaches a Nash equilibrium.
+
+\section{Algorithms}
+\label{app:algorithms}
+
+All three algorithms are run assuming both players use the same algorithm against each other (self-play) on the payoff table $M$ (rows $i$ = goalie dive, columns $j$ = kicker
+shot, $n = 2$ actions each). The kicker's mix is $p$, the goalie's mix is $q$, the kicker's loss is $1 - M_{ij}$,
+and the goalie's loss is $M_{ij}$. In all three, weights are renormalized to sum to $1$ after every update, which
+does not change the mixes but avoids exploding or vanishing values (needed for larger $\eta \times T$, which can occur in some of our experiments).
+
+\begin{algorithm}[H]
+  \caption{MW self-play (full information)}
+  \label{alg:mw}
+  \begin{algorithmic}
+    \State $w_K \gets (1, 1)$, $w_G \gets (1, 1)$
+    \For{$t = 1, \dots, T$}
+      \State $p \gets w_K / \sum w_K$, \quad $q \gets w_G / \sum w_G$
+      \State $\ell_K(j) \gets \sum_i q_i (1 - M_{ij})$ for each kicker action $j$
+      \State $\ell_G(i) \gets \sum_j p_j M_{ij}$ for each goalie action $i$
+      \State $w_K(j) \gets w_K(j) \, (1 - \eta \, \ell_K(j))$, \quad $w_G(i) \gets w_G(i) \, (1 - \eta \, \ell_G(i))$
+    \EndFor
+    \State \Return average mixes $\bar p = \frac{1}{T} \sum_t p_t$, \quad $\bar q = \frac{1}{T} \sum_t q_t$
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+  \caption{Optimistic MW self-play (full information)}
+  \label{alg:omw}
+  \begin{algorithmic}
+    \State $w_K \gets (1, 1)$, $w_G \gets (1, 1)$, \quad $\ell_K^{\text{prev}} \gets (0, 0)$, $\ell_G^{\text{prev}} \gets (0, 0)$
+    \For{$t = 1, \dots, T$}
+      \State $p \gets w_K / \sum w_K$, \quad $q \gets w_G / \sum w_G$
+      \State $\ell_K(j) \gets \sum_i q_i (1 - M_{ij})$, \quad $\ell_G(i) \gets \sum_j p_j M_{ij}$
+      \State $w_K(j) \gets w_K(j) \, \bigl(1 - \eta \, (2\ell_K(j) - \ell_K^{\text{prev}}(j))\bigr)$
+      \State $w_G(i) \gets w_G(i) \, \bigl(1 - \eta \, (2\ell_G(i) - \ell_G^{\text{prev}}(i))\bigr)$
+      \State $\ell_K^{\text{prev}} \gets \ell_K$, \quad $\ell_G^{\text{prev}} \gets \ell_G$
+    \EndFor
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+  \caption{Bandit MW self-play (linear update or EXP3)}
+  \label{alg:bandit}
+  \begin{algorithmic}
+    \State $w_K \gets (1, 1)$, $w_G \gets (1, 1)$
+    \For{$t = 1, \dots, T$}
+      \State $p \gets (1 - \gamma) \, w_K / \sum w_K + \gamma / 2$, \quad $q \gets (1 - \gamma) \, w_G / \sum w_G + \gamma / 2$
+      \State Sample kicker shot $j \sim p$ and goalie dive $i \sim q$
+      \State $\hat\ell_K \gets (1 - M_{ij}) / p_j$, \quad $\hat\ell_G \gets M_{ij} / q_i$
+        \Comment{only the chosen actions}
+      \If{linear}
+        \State $w_K(j) \gets w_K(j) \, (1 - \eta \, \hat\ell_K)$, \quad $w_G(i) \gets w_G(i) \, (1 - \eta \, \hat\ell_G)$
+      \Else \Comment{EXP3}
+        \State $w_K(j) \gets w_K(j) \, e^{-\eta \hat\ell_K}$, \quad $w_G(i) \gets w_G(i) \, e^{-\eta \hat\ell_G}$
+      \EndIf
+    \EndFor
+  \end{algorithmic}
+\end{algorithm}
 
 \section{AI methodology}
 \label{app:ai}
