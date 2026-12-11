@@ -247,47 +247,226 @@ their average mixes should approach the equilibrium values of $p^*$ and $q^*$ th
 
 \subsection{MW as no-regret learning}
 \label{sec:mw}
-% Regret is defined in Section~\ref{sec:background}; refer back to it here.
-% TODO: Theorem 1: MW regret bound L_A <= min_i L_i + 2 sqrt(T ln n), with eta = sqrt(ln n / T).
-% TODO:   2-3 sentence sketch: total weight Z shrinks when MW suffers loss but stays above the best
-% TODO:   action's weight; compare and pick eta to balance terms. Full proof: Appendix~\ref{app:mw}.
-% TODO: give Theorem 1 \label{thm:mw-regret} (referenced from Appendix~\ref{app:minimax}).
-% Theorem 1 part is short (lecture result, full proof in Appendix~\ref{app:mw}); the spiral derivation below is new.
 The first algorithm we will look at in our experiments is the multiplicative weights algorithm (MW). The algorithm initializes
 weights that correspond to each action to 1. Each round, each player observes the loss of each of their actions. Each action's
-weight is then shrunk by a factor of $(1 - \eta \times \text{loss})$ such that actions with bigger losses end up with smaller weights.
+weight is then shrunk by a factor of $(1 - \eta \times \text{loss})$, where $\eta \le 1/2$ is the learning rate, such that actions with bigger losses end up with smaller weights (see Algorithm~\ref{alg:mw} in Appendix~\ref{app:algorithms}).
 This is repeated over $T$ iterations. This algorithm is considered a no-regret algorithm, meaning its average regret $R(T)/T$ approaches $0$ as $T$ increases.
-As shown in Section~\ref{sec:noregret}, this also means both players' average strategies $p$ and $q$ approach the equilibrium values derived
-above. The full lecture proof can be viewed in Appendix~\ref{app:mw}, but the general idea is as follows...
+As shown in Section~\ref{sec:noregret}, this also means both players' average strategies approach the equilibrium values derived
+in Section~\ref{sec:2x2}. The full lecture proof can be viewed in Appendix~\ref{app:mw}, but the general idea is as follows.
 
-% new paragraph
+Consider a single player with $n$ actions, where $w_t^i$ is the weight of action $i$ in round $t$, $\ell_t^i \in [0,1]$ is its loss, and the player
+plays action $i$ with probability $p_t^i = w_t^i / Z_t$. As stated in the algorithm description above, each round, the player's total weight ($Z_t = \sum_i w_t^i$) shrinks in proportion to the 
+expected loss ($Z_{t+1} = Z_t(1 - \eta \times \ell_t^A)$, where $\ell_t^A = \sum_i p_t^i \ell_t^i$ is the player's expected loss in round $t$), meaning the greater the loss, the smaller the weight. 
+By factoring out $Z_t$, applying a recursion $T$ times, and taking the log, we can eventually derive (using $\ln(1 - x) \le -x$) the upper bound of $\ln Z_{T+1} \le \ln n - \eta L_A$, 
+where $L_A = \sum_t \ell_t^A$. We also know that the total weight is always at least the weight of any single action $i$ (including the best action), 
+whose weight only shrinks according to its own loss per round. By applying this recursive logic, taking logs, and using $\ln(1 - x) \ge -x - x^2$ for $0 \le x \le 1/2$, 
+we can derive a lower bound of $\ln Z_{T+1} \ge \ln w_{T+1}^i \ge -\eta L_i - \eta^2 T$. Combining these two bounds, we can derive
+$L_A \le L_i + \frac{\ln n}{\eta} + \eta T$, meaning that MW's total loss cannot significantly exceed that of the best action in hindsight.
 
-% solve for hta
+The last two terms of this equation bound the regret. To balance them and thus minimize this bound, we set $\frac{\ln n}{\eta} = \eta T$, 
+which gives $\eta = \sqrt{\ln n / T}$. Since this holds for every action $i$, in particular the best one:
+\[
+  L_A \le \min_i L_i + 2\sqrt{T \ln n}
+\]
+The regret is therefore $R(T) \le 2\sqrt{T \ln n}$, so the average regret $R(T)/T \le 2\sqrt{\ln n / T}$ approaches
+$0$ as $T$ grows. It thus follows that MW is a no-regret algorithm, so by Section~\ref{sec:noregret}, it cannot be exploited by more than
+its average regret, and in self-play both players' average mixes approach the Nash equilibrium.
 
-% add hta squared argument here then maybe circular thingy and talk about how individual strategies go outward?
-% TODO: MW spiral derivation (plain MW parts only; source: report/CIS 6250.png, "Circular Motion (plain MW)"):
-% TODO:   mix update: Delta p = eta p(1-p)(l_R - l_L)/D_p, D_p = 1 - eta[p l_L + (1-p) l_R]; p rises when left's loss is lower.
-% TODO:   l_R - l_L = (B+C-A-D)(q - q*); goalie: l'_R - l'_L = (A+D-B-C)(p - p*).
-% TODO:   x = p - p*, y = q - q*; near equilibrium D_p -> 1: Delta x ~ -eta*alpha*y, Delta y ~ +eta*beta*x,
-% TODO:     alpha = p*(1-p*)(A+D-B-C), beta = q*(1-q*)(A+D-B-C).
-% TODO:   plain-English circular motion: kicker left too often -> goalie shifts left -> kicker shifts right, etc.
-% TODO:   E = beta x^2 + alpha y^2 (weighted squared distance from equilibrium);
-% TODO:     E_new = (1 + eta^2 alpha beta) E, so MW spirals outward at O(eta^2) per round \citep{bailey2018multiplicative}.
+While MW ensures that the average regret converges, it does not help with either player's current strategy. In fact,
+further analysis of the algorithm can show that both players' current mixes spiral outwards from equilibrium each round.
+
+While each round moves the mixes by $O(\eta)$, the net drift away from equilibrium is only $O(\eta^2)$ per round, which over $T$ rounds is
+on the scale of $O(\eta^2 T)$. As we will prove below, this drift is outwards and should be significantly easier to see as $\eta$ increases \citep{bailey2018multiplicative, daskalakis2019lastiterate}.
+
+Just as in Section~\ref{sec:2x2} above, let $p$ and $q$ be the kicker's and goalie's current probabilities of going left,
+and let $\ell_L$ and $\ell_R$ be the kicker's losses from shooting left and right (given below). The kicker's mix after one round of MW is:
+\[
+  p_{\text{new}} = \frac{p(1 - \eta \ell_L)}{p(1 - \eta \ell_L) + (1-p)(1 - \eta \ell_R)} = \frac{p(1 - \eta \ell_L)}{D_p},
+  \qquad
+  D_p = 1 - \eta\bigl[p\,\ell_L + (1-p)\,\ell_R\bigr]
+\]
+\begin{align*}
+  \Delta p = p_{\text{new}} - p &= \frac{p}{D_p}\bigl[(1 - \eta \ell_L) - D_p\bigr]
+  = \frac{p}{D_p}\bigl[-\eta\ell_L + \eta p\,\ell_L + \eta(1-p)\,\ell_R\bigr] \\
+  &= \frac{p}{D_p}\bigl[-\eta(1-p)\,\ell_L + \eta(1-p)\,\ell_R\bigr]
+  = \frac{\eta\, p(1-p)}{D_p}\,(\ell_R - \ell_L)
+\end{align*}
+So if $\ell_R > \ell_L$, then $p_{\text{new}}$ increases ($p$ increases when left's loss is lower), and vice versa.
+
+From Section~\ref{sec:2x2}, the kicker's losses (one minus their chance of scoring) are:
+\[
+  \ell_L = 1 - \bigl[qA + (1-q)C\bigr],
+  \qquad
+  \ell_R = 1 - \bigl[qB + (1-q)D\bigr]
+\]
+\[
+  \ell_R - \ell_L = q(A - B) + (1-q)(C - D) = (A + D - B - C)\,q - (D - C) = -(B + C - A - D)(q - q^*)
+\]
+using $D - C = (A + D - B - C)\,q^*$ from Section~\ref{sec:2x2}.
+Similarly, with $\ell'_L$ and $\ell'_R$ the goalie's losses from diving left and right (the kicker's chance of scoring, from Section~\ref{sec:2x2}; $\ell'_L = Ap + B(1-p)$, $\ell'_R = Cp + D(1-p)$):
+\[
+  \ell'_R - \ell'_L = p(C - A) + (1-p)(D - B) = (B + C - A - D)\,p + (D - B) = (B + C - A - D)(p - p^*)
+\]
+using $D - B = (A + D - B - C)\,p^* = -(B + C - A - D)\,p^*$.
+
+Let $x = p - p^*$ and $y = q - q^*$ be the probability distances from equilibrium, so $(0,0)$ is equilibrium. Let $\Delta q = \frac{\eta\, q(1-q)}{D_q}(\ell'_R - \ell'_L)$ and $D_q$ be defined for the goalie in the same way as $\Delta p$ and $D_p$.
+Since $p^*$ and $q^*$ are fixed, $\Delta x = \Delta p$ and $\Delta y = \Delta q$, so substituting the loss differences above:
+\[
+  \Delta x = -\frac{\eta\, p(1-p)}{D_p}(B + C - A - D)\, y,
+  \qquad
+  \Delta y = \frac{\eta\, q(1-q)}{D_q}(B + C - A - D)\, x
+\]
+To see whether the mixes settle at equilibrium once they get close to it, we look at their behavior near equilibrium
+(MW starts at $p = q = 1/2$, already somewhat close to equilibrium), where $p \approx p^*$ and $q \approx q^*$, and as $\eta$ decreases, $D_p, D_q \to 1$:
+\[
+  \Delta x \approx -\eta\, p^*(1-p^*)(B + C - A - D)\, y,
+  \qquad
+  \Delta y \approx \eta\, q^*(1-q^*)(B + C - A - D)\, x
+\]
+Let $\alpha$ and $\beta$ be the following (both positive, since $B + C - A - D = 0.61$ in our example):
+\[
+  \alpha = p^*(1-p^*)(B + C - A - D),
+  \qquad
+  \beta = q^*(1-q^*)(B + C - A - D)
+\]
+\[
+  \Delta x \approx -\eta\,\alpha\, y,
+  \qquad
+  \Delta y \approx \eta\,\beta\, x
+\]
+This reveals that if $x > 0$, the kicker goes left too often, so $\Delta y > 0$ and the goalie starts
+playing left more. If the goalie goes left too often ($y > 0$), then $\Delta x < 0$ and the kicker plays left less. 
+Thus, this behavior suggests that the pair of both players' mixes rotates around the equilibrium point, causing 
+some form of circular motion.
+
+Now suppose $E$ is the weighted squared distance from equilibrium such that $E = \beta x^2 + \alpha y^2$. One round of MW then
+moves $x$ and $y$ as follows:
+\[
+  x_{\text{new}} \approx x - \eta\,\alpha\, y,
+  \qquad
+  y_{\text{new}} \approx y + \eta\,\beta\, x
+\]
+\begin{align*}
+  E_{\text{new}} &= \beta (x - \eta\,\alpha\, y)^2 + \alpha (y + \eta\,\beta\, x)^2 \\
+  &= \beta x^2 - 2\eta\,\alpha\beta\, xy + \eta^2 \alpha^2 \beta\, y^2
+     + \alpha y^2 + 2\eta\,\alpha\beta\, xy + \eta^2 \alpha \beta^2 x^2 \\
+  &= (\beta x^2 + \eta^2 \alpha\beta \cdot \beta x^2) + (\alpha y^2 + \eta^2 \alpha\beta \cdot \alpha y^2) \\
+  &= (1 + \eta^2 \alpha\beta)(\beta x^2 + \alpha y^2) \\
+  &= (1 + \eta^2 \alpha\beta)\, E
+\end{align*}
+So each round, the distance from equilibrium $E$ grows by a small fraction of:
+\[
+  \frac{E_{\text{new}} - E}{E} = \eta^2 \alpha\beta
+\]
+Viewing $E$ as an ellipse ($\beta x^2 + \alpha y^2 = c$), since $1 + \eta^2 \alpha\beta > 1$, $E$ is increasing, so MW's
+mixes are moving outwards and around at $O(\eta^2)$ per round \citep{bailey2018multiplicative}.
+
+In our example, with the $\eta = 0.1$ used in our experiments:
+\[
+  \alpha\beta \approx 0.0211,
+  \qquad
+  \eta = 0.1: \;\; \eta^2 \alpha\beta \approx 2.1 \times 10^{-4}
+\]
+
+It follows that despite helping the average mixes approach equilibrium as $T$ grows, plain MW actually pushes current play away from equilibrium for both players.
 
 \subsection{Optimistic MW}
 \label{sec:omw}
+Optimistic MW updates each weight using the current loss plus its most recent change, extrapolating the current trend to predict the next loss:
+\[
+  w_{t+1}(a) = w_t(a)\bigl[1 - \eta\,\bigl(2\ell_t(a) - \ell_{t-1}(a)\bigr)\bigr],
+  \qquad
+  2\ell_t(a) - \ell_{t-1}(a) = \ell_t(a) + \bigl(\ell_t(a) - \ell_{t-1}(a)\bigr)
+\]
+Since $2\ell_t(a) - \ell_{t-1}(a)$ can reach $2$, $\eta \le 1/2$ keeps the weights positive.
+
 % Cite here when written: \citet{daskalakis2018training} (update rule), \citet{bailey2018multiplicative} (MW drifts out),
 % \citet{daskalakis2019lastiterate} (Optimistic MW last-iterate convergence).
-% TODO: OMW-only parts (MW spiral setup is in Section~\ref{sec:mw}; source: report/CIS 6250.png, top + "vs. Optimistic MW"):
-% TODO:   update rule w_{t+1} = w_t [1 - eta(2 l_t - l_{t-1})] = current loss + most recent change (extrapolates trend);
-% TODO:     eta <= 1/2 keeps weights positive since 2 l_t - l_{t-1} can reach 2.
-% TODO:   mixes change O(eta) per round; losses linear in opponent's mix, so ||l_t - l_{t-1}|| = O(eta).
-% TODO:     (prove x_t - x_{t-1} = O(eta) here, from Delta x ~ -eta*alpha*y in Section~\ref{sec:mw}.)
-% TODO:   optimism correction eta ||l_t - l_{t-1}|| = O(eta^2) per round.
-% TODO:   plain-English example: kicker left too often -> goalie shifts left; OMW kicker sees loss rising and moves right early.
-% TODO:   x_new ~ x - eta alpha y - eta^2 alpha beta x, y_new ~ y + eta beta x - eta^2 alpha beta y (drop O(eta^3)).
-% TODO:   E_new ~ (1 - eta^2 alpha beta) E, so OMW spirals inward; one-line contrast with MW's (1 + eta^2 alpha beta).
-% TODO:   optional: eta^2 T = ln 2 under the lecture eta (why the effect is small there; see notes below).
+% TODO: OMW (source: report/notes_mw_omw_spiral.png). Plan:
+% TODO:   (1) update rule w_{t+1} = w_t [1 - eta(2 l_t - l_{t-1})] = current loss + most recent change;
+% TODO:       eta <= 1/2 keeps weights positive since 2 l_t - l_{t-1} can reach 2.
+% TODO:   (2) O(eta) block below (mixes, then losses).
+% TODO:   (3) optimism correction eta ||l_t - l_{t-1}|| = eta * O(eta) = O(eta^2).
+% TODO:   (4) OMW spiral below.
+% TODO:   optional: eta^2 T = ln 2 under the lecture eta (see notes below).
+To begin this analysis, we can first observe that each player's mix changes by $O(\eta)$ each round. Define $p_t(a)$, $w_t(a)$ and $\ell_t(a)$ 
+as the probability, weight and loss of action $a$ in round $t$, $m_t(a) = 2\ell_t(a) - \ell_{t-1}(a)$ as the optimistic loss used in the update,
+and thus $\bar{m}_t = \sum_a p_t(a)\,m_t(a)$ as its mean. Given our weight updates
+and definition of probabilities as current weight divided by the sum of all weights:
+\[
+  p_{t+1}(a) = \frac{w_t(a)\bigl(1 - \eta\,m_t(a)\bigr)}{Z_{t+1}} = \frac{w_t(a)\bigl(1 - \eta\,m_t(a)\bigr)}{Z_t\bigl(1 - \eta\,\bar{m}_t\bigr)} = \frac{p_t(a)\bigl(1 - \eta\,m_t(a)\bigr)}{1 - \eta\,\bar{m}_t}
+\]
+Subtracting $p_t(a)$, and using $1 - \eta\,\bar{m}_t \approx 1$ for small $\eta$:
+\begin{align*}
+  p_{t+1}(a) - p_t(a) &= \frac{p_t(a)\bigl[(1 - \eta\,m_t(a)) - (1 - \eta\,\bar{m}_t)\bigr]}{1 - \eta\,\bar{m}_t}
+  = \frac{-\eta\, p_t(a)\bigl(m_t(a) - \bar{m}_t\bigr)}{1 - \eta\,\bar{m}_t} \\
+  &\approx -\eta\, p_t(a)\bigl(m_t(a) - \bar{m}_t\bigr)
+\end{align*}
+which is $O(\eta)$ since $p_t(a) \le 1$ and $m_t(a) \in [-1, 2]$, so $|m_t(a) - \bar{m}_t| \le 3$.
+The losses also change by $O(\eta)$ each round, given they are linear in each other's mix. For example, with $q_t$ the goalie's probability of going left in round $t$, the kicker's
+loss from going left is:
+\[
+  \ell_t(L) = 1 - \bigl[q_t A + (1 - q_t) C\bigr]
+\]
+Since the goalie also runs OMW, $q_t$ changes by $O(\eta)$ each round, and $A - C$ is a constant, so:
+\[
+  \ell_t(L) - \ell_{t-1}(L) = -(A - C)(q_t - q_{t-1}) = O(\eta)
+\]
+Thus the vector of losses $\ell_t$ satisfies:
+\[
+  \|\ell_t - \ell_{t-1}\| = O(\eta)
+\]
+So the optimism correction, the extra term $\eta\,(\ell_t - \ell_{t-1})$ in the update, is $O(\eta^2)$ per round:
+\[
+  \eta\,\|\ell_t - \ell_{t-1}\| = \eta \cdot O(\eta) = O(\eta^2)
+\]
+% TODO: (3) optimism correction eta ||l_t - l_{t-1}|| = eta * O(eta) = O(eta^2).
+
+% ---- OMW spiral (math from notes, "vs. Optimistic MW") ----
+% explain: OMW uses 2 l_t - l_{t-1} in place of l_t, so by Section 3.1 the kicker's loss difference becomes
+\begin{align*}
+  2(\ell_R - \ell_L)_t - (\ell_R - \ell_L)_{t-1} &= -(B + C - A - D)(2y - y_{t-1}) \\
+  &= -(B + C - A - D)\bigl[y + (y - y_{t-1})\bigr]
+\end{align*}
+% explain: plugging into Delta x ~ eta p*(1-p*)(l_R - l_L) as in Section 3.1 (and the same for the goalie)
+\[
+  x_{\text{new}} \approx x - \eta\,\alpha\bigl[y + (y - y_{t-1})\bigr],
+  \qquad
+  y_{\text{new}} \approx y + \eta\,\beta\bigl[x + (x - x_{t-1})\bigr]
+\]
+% explain: last round's step (as in Section 3.1, up to OMW's O(eta^2) correction), and x_{t-1} = x + O(eta), y_{t-1} = y + O(eta) from the O(eta) argument above
+\[
+  y - y_{t-1} = \eta\,\beta\, x_{t-1} + O(\eta^2),
+  \qquad
+  x - x_{t-1} = -\eta\,\alpha\, y_{t-1} + O(\eta^2)
+\]
+\[
+  x_{t-1} = x + O(\eta), \qquad y_{t-1} = y + O(\eta)
+\]
+% explain: substitute and drop O(eta^3)
+\begin{align*}
+  x_{\text{new}} &\approx x - \eta\,\alpha\, y - \eta^2 \alpha\beta\, x_{t-1} = x - \eta\,\alpha\, y - \eta^2 \alpha\beta\, x + O(\eta^3) \\
+  y_{\text{new}} &\approx y + \eta\,\beta\, x - \eta^2 \alpha\beta\, y_{t-1} = y + \eta\,\beta\, x - \eta^2 \alpha\beta\, y + O(\eta^3)
+\end{align*}
+% explain: same E as Section 3.1; with c = 1 - eta^2 alpha beta, x_new = c x - eta alpha y and y_new = c y + eta beta x
+\begin{align*}
+  E_{\text{new}} &= \beta x_{\text{new}}^2 + \alpha y_{\text{new}}^2
+  = \beta (c\,x - \eta\,\alpha\, y)^2 + \alpha (c\,y + \eta\,\beta\, x)^2 \\
+  &= \beta c^2 x^2 - 2c\,\eta\,\alpha\beta\, xy + \eta^2 \alpha^2 \beta\, y^2
+     + \alpha c^2 y^2 + 2c\,\eta\,\alpha\beta\, xy + \eta^2 \alpha \beta^2 x^2 \\
+  &= c^2 (\beta x^2 + \alpha y^2) + \eta^2 \alpha\beta (\beta x^2 + \alpha y^2) \\
+  &= (1 - 2\eta^2 \alpha\beta + \eta^4 \alpha^2 \beta^2 + \eta^2 \alpha\beta)\, E \\
+  &= (1 - \eta^2 \alpha\beta + \eta^4 \alpha^2 \beta^2)\, E \\
+  &\approx (1 - \eta^2 \alpha\beta)\, E
+\end{align*}
+% explain: 1 - eta^2 alpha beta < 1 is decreasing, so elliptical motion inwards at O(eta^2) scale; contrast with MW
+\[
+  \text{MW: } E_{\text{new}} = (1 + \eta^2 \alpha\beta)\, E,
+  \qquad
+  \text{OMW: } E_{\text{new}} \approx (1 - \eta^2 \alpha\beta)\, E
+\]
+% explain: our values (eta = 0.1): E shrinks by about 2.1 x 10^{-4} per round
+
 % If the O(eta^3) expansion gets long, move only that algebra to an appendix; keep every real step here.
 % Notes from earlier draft:
 % Optimistic MW update (as implemented):
@@ -314,7 +493,7 @@ above. The full lecture proof can be viewed in Appendix~\ref{app:mw}, but the ge
 % TODO: regret bound.
 % TODO: gamma / eta tuning: gamma = (2 ln 2 / T)^(1/3), eta = gamma^2 / 2.
 % TODO: comparison with EXP3: gamma = sqrt(2 ln 2 / ((e-1) T)), eta = gamma / 2.
-% TODO: full derivation goes HERE in the main text (source: "Bandit Update" section of notes).
+% TODO: full derivation goes HERE in the main text (source: "Bandit Update" section of report/notes_setup_proofs_bandit.png).
 
 % =====================================================================
 \FloatBarrier
@@ -331,7 +510,7 @@ above. The full lecture proof can be viewed in Appendix~\ref{app:mw}, but the ge
 \subsection{Plain MW}
 \label{sec:exp-mw}
 Algorithm~\ref{alg:mw} (Appendix~\ref{app:algorithms})
-% TODO: results; tie to Theorems 1-4.
+% TODO: results; tie to the MW regret bound and spiral (Section~\ref{sec:mw}) and no-regret results (Section~\ref{sec:noregret}).
 % Notes from earlier draft:
 % \eta = \sqrt{\ln 2 / T}, T = 100000.
 % Average regret vs bound plotted: \frac{R_t}{t} \le 2\sqrt{\frac{\ln 2}{t}}.
@@ -444,7 +623,7 @@ Algorithm~\ref{alg:bandit} (Appendix~\ref{app:algorithms})
 % TODO: looseness of the regret bounds (e.g. eta = 0.1: bound ~0.100, measured ~1e-4).
 % TODO: boundary saturation.
 % TODO: bandit noise.
-% TODO: limits of the linearization in Section~\ref{sec:omw}.
+% TODO: limits of the near-equilibrium linearization in Sections~\ref{sec:mw} and~\ref{sec:omw}.
 
 % =====================================================================
 \bibliographystyle{plainnat}
@@ -506,9 +685,7 @@ Using $v_1^{\max} = v_1^{\min} + \gamma$, this gives:
 \[
   \gamma \le \frac{2R}{T}.
 \]
-% TODO: once Theorem 1 (MW regret bound) exists in Section~\ref{sec:mw}, give it \label{thm:mw-regret}
-% and replace ``Theorem 1 (Section~\ref{sec:mw})'' below with Theorem~\ref{thm:mw-regret}.
-By Theorem 1 (Section~\ref{sec:mw}), for MW, $R/T \to 0$ as $T \to \infty$, so $2R/T \to 0$. This contradicts $\gamma > 0$. It follows that
+By the MW regret bound (Appendix~\ref{app:mw}), for MW, $R/T \to 0$ as $T \to \infty$, so $2R/T \to 0$. This contradicts $\gamma > 0$. It follows that
 $v_1^{\min} = v_1^{\max}$.
 \end{proof}
 
