@@ -31,6 +31,15 @@
 \begin{document}
 \maketitle
 
+\begin{abstract}
+No-regret learning in zero-sum games guarantees that average play converges to Nash equilibrium, but says nothing about play in each round.
+This report compares the multiplicative weights (MW) algorithm (a standard no-regret algorithm) with Optimistic MW and a bandit feedback algorithm,
+using a $2 \times 2$ penalty kick game as a test case. Our theory shows that near equilibrium, MW's current mixes (each round's strategies)
+spiral outward by a factor of $1 + O(\eta^2)$ per round, which our experiments confirm. On the other hand, Optimistic MW reverses this such that current mixes
+spiral inward by $1 - O(\eta^2)$. Under bandit feedback, where each player only sees the loss of the action they played, we derive an $O(T^{2/3})$ regret bound,
+compared to $O(\sqrt{T})$ for full-information MW. Consistent with this higher bound, average play converges more slowly than under MW or Optimistic MW.
+\end{abstract}
+
 % =====================================================================
 \section{Introduction}
 \label{sec:intro}
