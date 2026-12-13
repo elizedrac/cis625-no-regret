@@ -669,47 +669,62 @@ Parameters varied per experiment and per algorithm and can be viewed in Table~\r
 \end{table}
 
 Parameter choices for each experiment will be explained in more detail in their corresponding subsection. Both MW and Optimistic MW use exact expected losses, 
-so they are deterministic and only require  one run per experiment, while bandit feedback play is sampled, so results were averaged over ten runs (different random seeds).
+so they are deterministic and only require one run per experiment, while bandit feedback play is sampled, so results were averaged over ten runs (different random seeds).
 
 Across experiments, we track the average mix, the current mix's distance from equilibrium, 
-$d_t = \|(p_t, q_t) - (p^*, q^*)\|_2$, and the regret of the worse of the two players.
+$d_t = \|(p_t, q_t) - (p^*, q^*)\|_2$, and the regret of two players.
 
 All code and full results can be found at: \url{https://github.com/elizedrac/cis625-no-regret}.
 
 \subsection{Plain MW}
 \label{sec:exp-mw}
-Algorithm~\ref{alg:mw} (Appendix~\ref{app:algorithms})
-% TODO: results; tie to the MW regret bound and spiral (Section~\ref{sec:mw}) and no-regret results (Section~\ref{sec:noregret}).
-% Notes from earlier draft:
-% \eta = \sqrt{\ln 2 / T}, T = 100000.
-% Average regret vs bound plotted: \frac{R_t}{t} \le 2\sqrt{\frac{\ln 2}{t}}.
-% Average strategies: \bar p_T = \frac{1}{T}\sum_{t=1}^T p_t \to p^*,
-%                     \bar q_T \to q^*;  current p_t, q_t keep cycling.
+As stated above, for this experiment, we assume both players run MW (see Algorithm~\ref{alg:mw} in Appendix~\ref{app:algorithms}). We chose 
+parameters of $T = 10^5$ and $\eta = \sqrt{\ln 2/T} \approx 0.0026$ (Table~\ref{tab:params}). $\eta$ was chosen given our derivation from Section~\ref{sec:mw},
+since this value minimizes the regret bound.
+
+For plain MW, our experiments mainly focus on both players' average mixes (as opposed to current play mixes), 
+and additionally test the regret bound derived in lecture. Experimentation shows that each player's current mix cycles roughly every $16{,}500$ rounds, so $T = 10^5$ allows for about 6 full cycles to meaningfully view results. Additionally, larger $T$ lowers
+the regret bound, suggesting that both average mixes will be pushed closer to equilibrium.
 
 \begin{figure}[!htbp]
   \centering
   \begin{subfigure}[t]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{mw_regret_vs_bound.png}
-    \caption{} % TODO: write caption
+    \caption{Each player's average regret vs.\ the bound $\frac{\ln 2}{\eta t} + \eta$.}
     \label{fig:mw-regret-vs-bound}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{mw_average_mix.png}
-    \caption{} % TODO: write caption
+    \caption{Each player's average mix vs.\ their equilibrium value.}
     \label{fig:mw-average-mix}
   \end{subfigure}
-  \caption{} % TODO: write caption
+  \caption{Plain MW ($T = 10^5$, $\eta \approx 0.0026$): regret and average mixes.}
   \label{fig:mw-regret-and-average}
 \end{figure}
 
-\begin{figure}[!htbp]
+Figure~\ref{fig:mw-regret-vs-bound} shows each player's average regret $R(t)/t$ (with $R$ as defined in Section~\ref{sec:background}), compared 
+to the average regret bound of $\frac{\ln 2}{\eta t} + \eta$ (as derived in Section~\ref{sec:mw}). At each $t$, both players' average regret stays below the bound 
+and as $t$ increases, both players' average regret gradually declines towards $0$. At the final round $t = T$, the bound equals the optimal $2\sqrt{\ln 2/T} \approx 0.0053$ from Section~\ref{sec:mw}, while the measured
+average regret is only about $2 \times 10^{-4}$ (kicker) and $3 \times 10^{-4}$ (goalie), well below it. Figure~\ref{fig:mw-average-mix} shows each player's average mix as compared to the equilibrium 
+values derived in Section~\ref{sec:2x2}. Both mixes oscillate around their respective equilibrium values, and as $t$ increases, these oscillations become increasingly smaller,
+suggesting that both mixes are converging towards equilibrium.
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\linewidth]{mw_current_vs_average.png}
-  \caption{} % TODO: write caption
+  \caption{Kicker's current vs.\ average mix under plain MW.}
   \label{fig:mw-current-vs-average}
 \end{figure}
+
+Figure~\ref{fig:mw-current-vs-average} compares the average vs.\ current play mix for the kicker compared to its equilibrium value. Similarly to the average mix, 
+the current mix oscillates around equilibrium. Unlike the average mix, these oscillations do not get smaller,
+showing a lack of convergence to the equilibrium mix. Section~\ref{sec:mw} predicts these oscillations should slowly grow, but at this $\eta$ the growth is only
+$\eta^2\alpha\beta \approx 1.5 \times 10^{-7}$ per round, or about $0.7\%$ over $10^5$ rounds, which is too small to see. This is why Section~\ref{sec:exp-omw} uses a larger $\eta$.
+
+These results verify our theoretical results: MW is a no-regret algorithm that allows a player's average mix to approach its optimal value but fails to help their 
+current play.
 
 \FloatBarrier
 \subsection{Optimistic vs.\ plain MW}
