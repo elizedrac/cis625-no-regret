@@ -42,19 +42,25 @@ def plot_convergence(history):
     _save(fig, "mw_average_mix.png")
 
 
-def plot_regret_vs_bound(history, T):
-    """Plot each player's average regret against the 2*sqrt(ln 2 / t) bound."""
-    t = list(range(1, T + 1))
-    bound = [2 * math.sqrt(math.log(2) / s) for s in t]
+def plot_regret_vs_bound(history, T, eta=None):
+    """Plot each player's average regret against the lecture bound for the run's
+    fixed eta: ln 2 / (eta t) + eta. Log-log; rounds with regret <= 0 are not drawn."""
+    if eta is None:
+        eta = math.sqrt(math.log(2) / T)
+    t = np.arange(1, T + 1)
+    bound = math.log(2) / (eta * t) + eta
+    regret_k = np.asarray(history["regret_k"])
+    regret_g = np.asarray(history["regret_g"])
 
     fig, ax = plt.subplots()
-    ax.plot(t, history["regret_k"], label="Kicker avg regret")
-    ax.plot(t, history["regret_g"], label="Goalie avg regret")
-    ax.plot(t, bound, linestyle="--", color="gray", label="2 sqrt(ln 2 / t)")
+    ax.plot(t, np.where(regret_k > 0, regret_k, np.nan), label="Kicker avg regret")
+    ax.plot(t, np.where(regret_g > 0, regret_g, np.nan), label="Goalie avg regret")
+    ax.plot(t, bound, linestyle="--", color="gray", label="Bound: ln 2 / (eta t) + eta")
     ax.set_xscale("log")
+    ax.set_yscale("log")
     ax.set_xlabel("Round t")
     ax.set_ylabel("Average regret")
-    ax.set_title("MW regret vs bound")
+    ax.set_title(f"MW regret vs bound (eta = {eta:.4f}, T = {T})")
     ax.legend()
     _save(fig, "mw_regret_vs_bound.png")
 
@@ -412,7 +418,7 @@ def main():
     eta = math.sqrt(math.log(2) / T)
     history = run_mw(T, eta)
     plot_convergence(history)
-    plot_regret_vs_bound(history, T)
+    plot_regret_vs_bound(history, T, eta)
     plot_current_vs_average(history)
     compare_mw_vs_optimistic()
     eta_sweep_optimistic()
