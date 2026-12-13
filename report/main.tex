@@ -6,6 +6,7 @@
 \usepackage{amssymb}
 \usepackage{amsthm}
 \usepackage{graphicx}
+\usepackage{subcaption}
 \usepackage{booktabs}
 \usepackage{natbib}
 \usepackage[title]{appendix}
@@ -79,8 +80,8 @@ Our experiments will look at three main categories. The first is comparing avera
 play under MW to see how each compares to the desired equilibrium mix. The second is how
 Optimistic MW \citep{daskalakis2018training}, a variant of MW that also uses how each action's loss changed since the previous 
 round as a prediction of the next loss, affects individual play convergence. Finally, we will look at a bandit 
-feedback algorithm \citep{auer2002nonstochastic}, where each player only observes the payoff of the action they chose, and 
-determine how it performs relative to the standard MW algorithm.
+feedback setting \citep{auer2002nonstochastic}, where each player only observes the payoff of the action they chose, and 
+determine how it performs relative to the standard MW algorithm and to EXP3, the standard bandit algorithm.
 
 Our results show that MW's average play successfully achieves the Nash equilibrium while current play strategies
 oscillate around and start to diverge from this equilibrium \citep{bailey2018multiplicative}. Optimistic MW is able to reverse this
@@ -259,8 +260,8 @@ their average mixes should approach the equilibrium values of $p^*$ and $q^*$ th
 The first algorithm we will look at in our experiments is the multiplicative weights algorithm (MW). The algorithm initializes
 weights that correspond to each action to 1. Each round, each player observes the loss of each of their actions. Each action's
 weight is then shrunk by a factor of $(1 - \eta \times \text{loss})$, where $\eta \le 1/2$ is the learning rate, such that actions with bigger losses end up with smaller weights (see Algorithm~\ref{alg:mw} in Appendix~\ref{app:algorithms}).
-This is repeated over $T$ iterations. This algorithm is considered a no-regret algorithm, meaning its average regret $R(T)/T$ approaches $0$ as $T$ increases.
-As shown in Section~\ref{sec:noregret}, this also means both players' average strategies approach the equilibrium values derived
+This is repeated over $T$ iterations. We first show that MW is a no-regret algorithm, meaning its average regret $R(T)/T$ approaches $0$ as $T$ increases,
+which by Section~\ref{sec:noregret} means both players' average strategies approach the equilibrium values derived
 in Section~\ref{sec:2x2}. The full lecture proof can be viewed in Appendix~\ref{app:mw}, but the general idea is as follows.
 
 Consider a single player with $n$ actions, where $w_t^i$ is the weight of action $i$ in round $t$, $\ell_t^i \in [0,1]$ is its loss, and the player
@@ -283,11 +284,10 @@ its average regret, and in self-play both players' average mixes approach the Na
 
 While MW ensures that the average regret converges, it does not help with either player's current strategy. In fact,
 further analysis of the algorithm can show that both players' current mixes spiral outwards from equilibrium each round.
-
-While each round moves the mixes by $O(\eta)$, the net drift away from equilibrium is only $O(\eta^2)$ per round, which over $T$ rounds is
+Each round moves the mixes by $O(\eta)$, but the net drift away from equilibrium is only $O(\eta^2)$ per round, which over $T$ rounds is
 on the scale of $O(\eta^2 T)$. As we will prove below, this drift is outwards and should be significantly easier to see as $\eta$ increases \citep{bailey2018multiplicative, daskalakis2019lastiterate}.
 
-Just as in Section~\ref{sec:2x2} above, let $p$ and $q$ be the kicker's and goalie's current probabilities of going left,
+We now derive this spiral-like behavior for our $2\times 2$ game. Just as in Section~\ref{sec:2x2}, let $p$ and $q$ be the kicker's and goalie's current probabilities of going left,
 and let $\ell_L$ and $\ell_R$ be the kicker's losses from shooting left and right (given below). The kicker's mix after one round of MW is:
 \[
   p_{\text{new}} = \frac{p(1 - \eta \ell_L)}{p(1 - \eta \ell_L) + (1-p)(1 - \eta \ell_R)} = \frac{p(1 - \eta \ell_L)}{D_p},
@@ -370,35 +370,26 @@ So each round, the distance from equilibrium $E$ grows by a small fraction of:
 Viewing $E$ as an ellipse ($\beta x^2 + \alpha y^2 = c$), since $1 + \eta^2 \alpha\beta > 1$, $E$ is increasing, so MW's
 mixes are moving outwards and around at $O(\eta^2)$ per round \citep{bailey2018multiplicative}.
 
-In our example, with the $\eta = 0.1$ used in our experiments:
-\[
-  \alpha\beta \approx 0.0211,
-  \qquad
-  \eta = 0.1: \;\; \eta^2 \alpha\beta \approx 2.1 \times 10^{-4}
-\]
-
-It follows that despite helping the average mixes approach equilibrium as $T$ grows, plain MW actually pushes current play away from equilibrium for both players.
+It follows that despite helping the average mixes approach equilibrium as $T$ grows, plain MW actually pushes current play away from equilibrium for both players
+in our penalty kick game.
 
 \subsection{Optimistic MW}
 \label{sec:omw}
-Optimistic MW updates each weight using the current loss plus its most recent change, extrapolating the current trend to predict the next loss:
+To help handle these diverging current play values, we look at Optimistic MW \citep{daskalakis2018training}. Optimistic MW considers how each action's loss changed since the previous round
+when making weight updates, which helps better calibrate current play strategies. The general algorithm follows the same logic as plain MW, the one 
+difference being that the weight update becomes:
 \[
   w_{t+1}(a) = w_t(a)\bigl[1 - \eta\,\bigl(2\ell_t(a) - \ell_{t-1}(a)\bigr)\bigr],
   \qquad
   2\ell_t(a) - \ell_{t-1}(a) = \ell_t(a) + \bigl(\ell_t(a) - \ell_{t-1}(a)\bigr)
 \]
-Since $2\ell_t(a) - \ell_{t-1}(a)$ can reach $2$, $\eta \le 1/2$ keeps the weights positive.
+(see Algorithm~\ref{alg:omw} in Appendix~\ref{app:algorithms}). Since $2\ell_t(a) - \ell_{t-1}(a)$ ranges from $-1$ to $2$, we must ensure 
+$\eta \le 1/2$ to keep all weights positive. 
 
-% Cite here when written: \citet{daskalakis2018training} (update rule), \citet{bailey2018multiplicative} (MW drifts out),
-% \citet{daskalakis2019lastiterate} (Optimistic MW last-iterate convergence).
-% TODO: OMW (source: report/notes_mw_omw_spiral.png). Plan:
-% TODO:   (1) update rule w_{t+1} = w_t [1 - eta(2 l_t - l_{t-1})] = current loss + most recent change;
-% TODO:       eta <= 1/2 keeps weights positive since 2 l_t - l_{t-1} can reach 2.
-% TODO:   (2) O(eta) block below (mixes, then losses).
-% TODO:   (3) optimism correction eta ||l_t - l_{t-1}|| = eta * O(eta) = O(eta^2).
-% TODO:   (4) OMW spiral below.
-% TODO:   optional: eta^2 T = ln 2 under the lecture eta (see notes below).
-To begin this analysis, we can first observe that each player's mix changes by $O(\eta)$ each round. Define $p_t(a)$, $w_t(a)$ and $\ell_t(a)$ 
+Like with plain MW, analysis of this algorithm shows that the distance from equilibrium changes by a factor of $1 \pm O(\eta^2)$ per round. However, unlike plain MW, this spiral happens 
+inwards, towards the equilibrium as we will show below.
+
+We can begin by observing that each player's mix changes by $O(\eta)$ each round. Define $p_t(a)$, $w_t(a)$ and $\ell_t(a)$ 
 as the probability, weight and loss of action $a$ in round $t$, $m_t(a) = 2\ell_t(a) - \ell_{t-1}(a)$ as the optimistic loss used in the update,
 and thus $\bar{m}_t = \sum_a p_t(a)\,m_t(a)$ as its mean. Given our weight updates
 and definition of probabilities as current weight divided by the sum of all weights:
@@ -412,12 +403,13 @@ Subtracting $p_t(a)$, and using $1 - \eta\,\bar{m}_t \approx 1$ for small $\eta$
   &\approx -\eta\, p_t(a)\bigl(m_t(a) - \bar{m}_t\bigr)
 \end{align*}
 which is $O(\eta)$ since $p_t(a) \le 1$ and $m_t(a) \in [-1, 2]$, so $|m_t(a) - \bar{m}_t| \le 3$.
+
 The losses also change by $O(\eta)$ each round, given they are linear in each other's mix. For example, with $q_t$ the goalie's probability of going left in round $t$, the kicker's
 loss from going left is:
 \[
   \ell_t(L) = 1 - \bigl[q_t A + (1 - q_t) C\bigr]
 \]
-Since the goalie also runs OMW, $q_t$ changes by $O(\eta)$ each round, and $A - C$ is a constant, so:
+Since the goalie also runs Optimistic MW, $q_t$ changes by $O(\eta)$ each round, and $A - C$ is a constant, so:
 \[
   \ell_t(L) - \ell_{t-1}(L) = -(A - C)(q_t - q_{t-1}) = O(\eta)
 \]
@@ -425,84 +417,224 @@ Thus the vector of losses $\ell_t$ satisfies:
 \[
   \|\ell_t - \ell_{t-1}\| = O(\eta)
 \]
-So the optimism correction, the extra term $\eta\,(\ell_t - \ell_{t-1})$ in the update, is $O(\eta^2)$ per round:
+The optimism correction, the extra $\eta\,(\ell_t - \ell_{t-1})$ term in the update, is therefore only $O(\eta^2)$ per round,
+the same order as plain MW's outward drift:
 \[
   \eta\,\|\ell_t - \ell_{t-1}\| = \eta \cdot O(\eta) = O(\eta^2)
 \]
-% TODO: (3) optimism correction eta ||l_t - l_{t-1}|| = eta * O(eta) = O(eta^2).
 
-% ---- OMW spiral (math from notes, "vs. Optimistic MW") ----
-% explain: OMW uses 2 l_t - l_{t-1} in place of l_t, so by Section 3.1 the kicker's loss difference becomes
+To show this change occurs inwards for our penalty kick game, we can use a similar proof as with plain MW.
+
+We use the same $x$, $y$, $\alpha$, $\beta$ and $E$ as in Section~\ref{sec:mw}, where $x$ and $y$ are the current round's distances from
+equilibrium and $x_{t-1}$, $y_{t-1}$ are last round's. Let $(\ell_R - \ell_L)_t$ be the kicker's loss difference in round $t$, which by
+Section~\ref{sec:mw} is $-(B + C - A - D)\,y$. Since Optimistic MW uses $2\ell_t - \ell_{t-1}$ in place of $\ell_t$, the loss difference used in the update becomes:
 \begin{align*}
   2(\ell_R - \ell_L)_t - (\ell_R - \ell_L)_{t-1} &= -(B + C - A - D)(2y - y_{t-1}) \\
   &= -(B + C - A - D)\bigl[y + (y - y_{t-1})\bigr]
 \end{align*}
-% explain: plugging into Delta x ~ eta p*(1-p*)(l_R - l_L) as in Section 3.1 (and the same for the goalie)
+Plugging this into the near-equilibrium step from Section~\ref{sec:mw} (and doing the same for the goalie):
 \[
   x_{\text{new}} \approx x - \eta\,\alpha\bigl[y + (y - y_{t-1})\bigr],
   \qquad
   y_{\text{new}} \approx y + \eta\,\beta\bigl[x + (x - x_{t-1})\bigr]
 \]
-% explain: last round's step (as in Section 3.1, up to OMW's O(eta^2) correction), and x_{t-1} = x + O(eta), y_{t-1} = y + O(eta) from the O(eta) argument above
+$y - y_{t-1}$ and $x - x_{t-1}$ are just last round's updates, which follow
+the same rule as in Section~\ref{sec:mw} plus Optimistic MW's small $O(\eta^2)$ correction:
 \[
   y - y_{t-1} = \eta\,\beta\, x_{t-1} + O(\eta^2),
   \qquad
   x - x_{t-1} = -\eta\,\alpha\, y_{t-1} + O(\eta^2)
 \]
-\[
-  x_{t-1} = x + O(\eta), \qquad y_{t-1} = y + O(\eta)
-\]
-% explain: substitute and drop O(eta^3)
+Substituting into the updates above:
 \begin{align*}
-  x_{\text{new}} &\approx x - \eta\,\alpha\, y - \eta^2 \alpha\beta\, x_{t-1} = x - \eta\,\alpha\, y - \eta^2 \alpha\beta\, x + O(\eta^3) \\
-  y_{\text{new}} &\approx y + \eta\,\beta\, x - \eta^2 \alpha\beta\, y_{t-1} = y + \eta\,\beta\, x - \eta^2 \alpha\beta\, y + O(\eta^3)
+  x_{\text{new}} &\approx x - \eta\,\alpha\, y - \eta^2 \alpha\beta\, x_{t-1} + O(\eta^3) \\
+  y_{\text{new}} &\approx y + \eta\,\beta\, x - \eta^2 \alpha\beta\, y_{t-1} + O(\eta^3)
 \end{align*}
-% explain: same E as Section 3.1; with c = 1 - eta^2 alpha beta, x_new = c x - eta alpha y and y_new = c y + eta beta x
+To write these in terms of the current $x$ and $y$, we use $x_{t-1} = x - (x - x_{t-1})$, where $x - x_{t-1} = O(\eta)$ since the mixes
+only move by $O(\eta)$ each round (shown above):
+\[
+  \eta^2 \alpha\beta\, x_{t-1} = \eta^2 \alpha\beta\, x - \eta^2 \alpha\beta\,(x - x_{t-1}) = \eta^2 \alpha\beta\, x + O(\eta^3)
+\]
+and the same for $y_{t-1}$. So:
+\begin{align*}
+  x_{\text{new}} &\approx x - \eta\,\alpha\, y - \eta^2 \alpha\beta\, x + O(\eta^3) \\
+  y_{\text{new}} &\approx y + \eta\,\beta\, x - \eta^2 \alpha\beta\, y + O(\eta^3)
+\end{align*}
+Since we are studying the second-order approximation to understand the general behavior of Optimistic MW as it compares to plain MW, and
+$\eta^3$ becomes increasingly insignificant for smaller $\eta$, we can drop the $O(\eta^3)$ terms for simplification.
+Letting $c = 1 - \eta^2 \alpha\beta$, this gives $x_{\text{new}} \approx c\,x - \eta\,\alpha\, y$ and $y_{\text{new}} \approx c\,y + \eta\,\beta\, x$, so:
 \begin{align*}
   E_{\text{new}} &= \beta x_{\text{new}}^2 + \alpha y_{\text{new}}^2
   = \beta (c\,x - \eta\,\alpha\, y)^2 + \alpha (c\,y + \eta\,\beta\, x)^2 \\
   &= \beta c^2 x^2 - 2c\,\eta\,\alpha\beta\, xy + \eta^2 \alpha^2 \beta\, y^2
      + \alpha c^2 y^2 + 2c\,\eta\,\alpha\beta\, xy + \eta^2 \alpha \beta^2 x^2 \\
-  &= c^2 (\beta x^2 + \alpha y^2) + \eta^2 \alpha\beta (\beta x^2 + \alpha y^2) \\
+  &= c^2 (\beta x^2 + \alpha y^2) + \eta^2 \alpha\beta (\beta x^2 + \alpha y^2)
+  = (c^2 + \eta^2 \alpha\beta)\, E \\
   &= (1 - 2\eta^2 \alpha\beta + \eta^4 \alpha^2 \beta^2 + \eta^2 \alpha\beta)\, E \\
   &= (1 - \eta^2 \alpha\beta + \eta^4 \alpha^2 \beta^2)\, E \\
   &\approx (1 - \eta^2 \alpha\beta)\, E
 \end{align*}
-% explain: 1 - eta^2 alpha beta < 1 is decreasing, so elliptical motion inwards at O(eta^2) scale; contrast with MW
-\[
-  \text{MW: } E_{\text{new}} = (1 + \eta^2 \alpha\beta)\, E,
-  \qquad
-  \text{OMW: } E_{\text{new}} \approx (1 - \eta^2 \alpha\beta)\, E
-\]
-% explain: our values (eta = 0.1): E shrinks by about 2.1 x 10^{-4} per round
+Since $1 - \eta^2 \alpha\beta < 1$ ($\eta$, $\alpha$ and $\beta$ are all positive in our game), $E$ is decreasing,
+so the elliptical motion moves inwards at an $O(\eta^2)$ scale, the reverse of plain MW's $(1 + \eta^2\alpha\beta)$ \citep{daskalakis2019lastiterate}.
 
-% If the O(eta^3) expansion gets long, move only that algebra to an appendix; keep every real step here.
-% Notes from earlier draft:
-% Optimistic MW update (as implemented):
-%   w_{t+1}(a) = w_t(a)\,\bigl(1 - \eta\,(2\ell_t(a) - \ell_{t-1}(a))\bigr),  \ell_0 = 0.
-%
-% Optimistic MW regret ("RVU" form, Syrgkanis et al. 2015; check exact constants):
-%   R_T \le \frac{\alpha}{\eta} + \eta \sum_t \|\ell_t - \ell_{t-1}\|_\infty^2
-%           - \frac{\gamma}{\eta} \sum_t \|p_t - p_{t-1}\|_1^2.
-% Worst case: same order as MW. Self-play: individual regret O(T^{1/4}),
-% sum of both players' regrets O(1).
-%
-% Why lecture eta shows no difference (heuristic): per round, MW drifts outward
-% and Optimistic MW drifts inward by O(\eta^2), so over T rounds the total
-% drift scales with \eta^2 T. With \eta = \sqrt{\ln 2 / T}:
-%   \eta^2 T = \ln 2 \approx 0.69  (constant, independent of T).
-% With fixed \eta = 0.1, T = 20000: \eta^2 T = 200.
+It follows that once near equilibrium, Optimistic MW helps push current play towards equilibrium as $T$ increases. 
+Additionally, Optimistic MW is still a no-regret algorithm, since its only extra cost is how badly it predicts each loss, and this prediction
+error is at most $1$ (the same cap as MW's losses), so its regret is never worse than MW's $O(\sqrt{T})$ \citep{syrgkanis2015fast}. By Section~\ref{sec:noregret}, this ensures that the average mixes
+also still converge to $p^*$ and $q^*$ in our $2 \times 2$ game.
 
 \subsection{Bandit feedback}
 \label{sec:bandit}
-% Cite here when written: \citet{auer2002nonstochastic} (EXP3 and its bound).
-% TODO: exploration (mix in gamma uniform).
-% TODO: importance-weighted loss estimator; unbiasedness.
-% TODO: validity condition (estimated losses stay in range for the update).
-% TODO: regret bound.
-% TODO: gamma / eta tuning: gamma = (2 ln 2 / T)^(1/3), eta = gamma^2 / 2.
-% TODO: comparison with EXP3: gamma = sqrt(2 ln 2 / ((e-1) T)), eta = gamma / 2.
-% TODO: full derivation goes HERE in the main text (source: "Bandit Update" section of report/notes_setup_proofs_bandit.png).
+While Optimistic MW is successful at pushing both average and current play to equilibrium, it relies on both players being able to 
+see the loss of every action each round, which is not necessarily accurate to "real" play. Bandit feedback is a setting that is somewhat closer to 
+real life in that each player can only see the loss of the action they actually pick, and have no access to their opponent's
+mix. While still an idealized version of "real" play, studying this setting can allow us to see how average convergence is affected as 
+players lose access to information and we use a less "idealized" model of learning. 
+
+The algorithm is similar in nature to the MW algorithm, with adjustments made to properly account for the fact that at all times, each 
+player only views some of the information. 
+
+Consider again a single player with $n$ actions over $T$ rounds. Let $w_t^i$ be the weight on action $i$ before round $t$ and
+$\eta$ the learning rate, just as before, with $Z_t = \sum_i w_t^i$ and $Z_1 = n$. Let $\ell_t^i \in [0,1]$ indicate the true loss for
+picking action $i$ on round $t$, and let $I_t$ be the action you actually pick. 
+
+Since at each round a player only sees the loss of the action they chose, the loss of the action they didn't choose is automatically set to $0$,
+meaning that a less-frequently chosen action would have an underestimated loss. To account for this, we can instead compute $\hat\ell_t^i$
+by dividing each loss by its corresponding action's probability to account for the loss "missed" in other rounds and allow for the average loss to be equal to the true loss:
+\[
+  \hat\ell_t^i =
+  \begin{cases}
+    \ell_t^i / p_t^i, & I_t = i \\
+    0, & I_t \ne i
+  \end{cases}
+\]
+Computing the expected loss:
+\[
+  \mathbb{E}[\hat\ell_t^i] = p_t^i \cdot \frac{\ell_t^i}{p_t^i} + (1 - p_t^i) \cdot 0 = \ell_t^i
+\]
+which results in getting the right loss on average. However, the one drawback of this method is that if $p_t^i$ is small, the estimated loss explodes. 
+This can also lead to unbalanced probabilities where the algorithm rarely samples one action, and 
+thus is not able to properly learn information about it. To account for this, we introduce uniform exploration with probability $\gamma$, such that 
+the player samples each action $i$ with probability $\tilde p_t^i = (1 - \gamma)\, p_t^i + \frac{\gamma}{n}$ (where just as in MW, $p_t^i = \frac{w_t^i}{Z_t}$).
+
+The loss calculations and overall algorithm then proceed as normal MW, with only $\ell_t^i$ and $p_t^i$ replaced with $\hat\ell_t^i$ and $\tilde p_t^i$, respectively (where $\hat\ell_t^i$ now divides by the sampling probability $\tilde p_t^i$) 
+(see Algorithm~\ref{alg:bandit} in Appendix~\ref{app:algorithms}).
+
+Before bounding the regret, we first need a constraint on $\eta$ for the proof to hold. From the definition of $\tilde p_t^i$, we know that every sampling 
+probability is at least $\gamma / n$ and the largest true loss is $1$, so the biggest possible estimated loss ($\hat\ell_t^i$) is $n / \gamma$. 
+
+Similarly to the MW proof, this proof requires $0 \le x \le 1/2$ to use $\ln(1 - x) \ge -x - x^2$, so we want
+$\eta \hat\ell_t^i \le \eta n / \gamma \le 1/2$:
+\[
+  0 < \eta \le \frac{\gamma}{2n}
+\]
+
+\emph{Upper bound.} Using the standard weight update rule:
+\[
+  Z_{t+1} = \sum_i w_t^i (1 - \eta \hat\ell_t^i) = \sum_i w_t^i - \eta \sum_i w_t^i \hat\ell_t^i
+  = Z_t \Bigl(1 - \eta \sum_i p_t^i \hat\ell_t^i\Bigr)
+  = Z_t (1 - \eta \hat\ell_{p,t})
+\]
+where $\hat\ell_{p,t} = \sum_i p_t^i \hat\ell_t^i$. Applying this recursion $T$ times, starting from $Z_1 = n$:
+\[
+  Z_{T+1} = n \prod_{t=1}^T (1 - \eta \hat\ell_{p,t})
+\]
+Taking logs and using $\ln(1 - x) \le -x$:
+\[
+  \ln Z_{T+1} \le \ln n - \eta \sum_{t=1}^T \hat\ell_{p,t}
+\]
+
+\emph{Lower bound.} Since $Z_{T+1} = \sum_k w_{T+1}^k$ is a sum of nonnegative weights, for any fixed action $j$:
+\[
+  Z_{T+1} \ge w_{T+1}^j
+\]
+Each round multiplies action $j$'s weight by $(1 - \eta \hat\ell_t^j)$, and starting from $w_1^j = 1$:
+\[
+  w_{T+1}^j = w_1^j \prod_{t=1}^T (1 - \eta \hat\ell_t^j) = \prod_{t=1}^T (1 - \eta \hat\ell_t^j)
+\]
+Taking logs:
+\[
+  \ln Z_{T+1} \ge \ln w_{T+1}^j = \sum_{t=1}^T \ln(1 - \eta \hat\ell_t^j)
+\]
+Then using $\ln(1 - x) \ge -x - x^2$ with $x = \eta \hat\ell_t^j \le 1/2$ (since $\hat\ell_t^j \le n/\gamma$ and $\eta \le \gamma/(2n)$):
+\[
+  \ln Z_{T+1} \ge \sum_{t=1}^T \bigl(-\eta \hat\ell_t^j - \eta^2 (\hat\ell_t^j)^2\bigr)
+  = -\eta \sum_{t=1}^T \hat\ell_t^j - \eta^2 \sum_{t=1}^T (\hat\ell_t^j)^2
+\]
+Unlike in MW, we cannot bound $(\hat\ell_t^j)^2 \le 1$ here, since estimated losses can be as large as $n/\gamma$.
+
+\emph{Combining.} Putting the two bounds together:
+\[
+  -\eta \sum_{t=1}^T \hat\ell_t^j - \eta^2 \sum_{t=1}^T (\hat\ell_t^j)^2 \le \ln n - \eta \sum_{t=1}^T \hat\ell_{p,t}
+\]
+Rearranging and dividing by $\eta$:
+\[
+  \sum_{t=1}^T \hat\ell_{p,t} - \sum_{t=1}^T \hat\ell_t^j \le \frac{\ln n}{\eta} + \eta \sum_{t=1}^T (\hat\ell_t^j)^2
+\]
+The expected squared estimated loss is (using the definition of $\hat\ell_t^j$):
+\[
+  \mathbb{E}\bigl[(\hat\ell_t^j)^2\bigr] = \tilde p_t^j \Bigl(\frac{\ell_t^j}{\tilde p_t^j}\Bigr)^2 + (1 - \tilde p_t^j) \cdot 0 = \frac{(\ell_t^j)^2}{\tilde p_t^j} \le \frac{n}{\gamma}
+\]
+since $\ell_t^j \le 1$ and $\tilde p_t^j \ge \gamma/n$, so over $T$ rounds $\mathbb{E}\bigl[\sum_t (\hat\ell_t^j)^2\bigr] \le nT/\gamma$.
+Let $L_p = \mathbb{E}\bigl[\sum_t \hat\ell_{p,t}\bigr]$ be the expected total loss from playing the weights-only mix $p_t$ (without exploration), and
+$L_j = \mathbb{E}\bigl[\sum_t \hat\ell_t^j\bigr] = \sum_t \ell_t^j$ the total loss from always picking $j$ (by the above). Taking
+expectations of both sides:
+\[
+  L_p - L_j \le \frac{\ln n}{\eta} + \frac{\eta n T}{\gamma}
+\]
+Losses are in $[0,1]$, so picking at random (choosing exploration) can add at most $1$ to the expected loss. Exploring therefore costs at most
+$(1 - \gamma) \cdot 0 + \gamma \cdot 1 = \gamma$ per round, and $\gamma T$ over $T$ rounds. Letting $L_A$ be the player's actual
+expected total loss:
+\[
+  L_A - L_p \le \gamma T
+\]
+Combining the two by splitting $L_A - L_j$ through $L_p$:
+\[
+  L_A - L_j = (L_A - L_p) + (L_p - L_j) \le \gamma T + \frac{\ln n}{\eta} + \frac{\eta n T}{\gamma}
+\]
+Since this holds for every action $j$, in particular the best one:
+\[
+  L_A \le \min_j L_j + \frac{\ln n}{\eta} + \frac{\eta n T}{\gamma} + \gamma T, \qquad 0 < \eta \le \frac{\gamma}{2n}
+\]
+where the last three terms bound the expected regret $\mathbb{E}[R_T]$.
+
+Just as with MW, we want to minimize this regret term for our game. Plugging in ($n = 2$), the constraint $\eta \le \gamma/(2n)$ becomes $\eta \le \gamma / 4$. 
+We can start by fixing $\gamma$ and balancing the first two terms:
+\[
+  \frac{2 \eta T}{\gamma} = \frac{\ln 2}{\eta}
+  \quad\Longrightarrow\quad
+  \eta = \sqrt{\frac{\gamma \ln 2}{2T}}
+\]
+Plugging in $\eta$:
+\[
+  \mathbb{E}[R_T] \le 2\sqrt{2T \ln 2}\; \gamma^{-1/2} + \gamma T
+\]
+Setting the derivative with respect to $\gamma$ to $0$ to minimize:
+\[
+  -\sqrt{2T \ln 2}\; \gamma^{-3/2} + T = 0
+  \quad\Longrightarrow\quad
+  \gamma^3 = \frac{2 \ln 2}{T}
+\]
+So $\gamma = (2 \ln 2 / T)^{1/3}$, and substituting $T = 2 \ln 2 / \gamma^3$ into $\eta$:
+\[
+  \eta = \sqrt{\frac{\gamma \ln 2 \cdot \gamma^3}{2 \cdot 2 \ln 2}} = \frac{\gamma^2}{2}
+\]
+(which satisfies $\eta \le \gamma/4$ once $\gamma \le 1/2$, i.e.\ $T \ge 12$). Plugging both into the regret bound, and using
+$\frac{2 \ln 2}{\gamma^2} = \gamma T$ (since $\gamma^3 = 2 \ln 2 / T$):
+\[
+  \mathbb{E}[R_T] \le \frac{2 \ln 2}{\gamma^2} + 2\gamma T = 3\gamma T = 3 (2 \ln 2)^{1/3}\, T^{2/3}
+\]
+ 
+In comparison, EXP3 \citep{auer2002nonstochastic} focuses on maximizing rewards $r_t^i = 1 - \ell_t^i \in [0,1]$ rather than
+minimizing losses as in lecture, and uses an exponential weight update rather than the linear one. With
+$\gamma = \sqrt{2 \ln 2 / ((e - 1) T)}$ and $\eta = \gamma / 2$, it achieves:
+\[
+  \mathbb{E}[R_T] \le 2\sqrt{2(e - 1)\, T \ln 2} \approx 3.1\sqrt{T}
+\]
+Our bound is higher-order than plain MW's $O(\sqrt{T})$, and while EXP3 matches MW's order, its constant is larger ($\approx 3.1$ vs.\ $\approx 1.7$),
+suggesting bandit feedback will converge to equilibrium more slowly.
+
+We use the linear update for our theory section to follow lecture convention. For experiments, we use both this lecture convention to make for a more 
+direct comparison with our MW and Optimistic MW experiments but also add some EXP3 experiments to see how existing research compares to our results.
 
 % =====================================================================
 \FloatBarrier
@@ -512,9 +644,37 @@ So the optimism correction, the extra term $\eta\,(\ell_t - \ell_{t-1})$ in the 
 
 \subsection{Setup}
 \label{sec:setup}
-% TODO: parameters (table entries, eta, gamma), seeds (10 for bandit),
-%       T values (MW: 100000; Optimistic MW: 20000; bandit: up to 10^6).
-% TODO: how to reproduce: python -m penalty_kicks.run_experiments
+All our experiments were run based on the penalty kick game with payoff matrix from Section~\ref{sec:2x2} (equilibrium values of $p^* \approx 0.377$, $q^* \approx 0.410$).
+In each experiment, both players use the same algorithm, starting from $p = q = 1/2$ (all weights start at $1$). Pseudocode for each algorithm can be viewed in
+Appendix~\ref{app:algorithms} (Algorithms~\ref{alg:mw}--\ref{alg:bandit}), with descriptions included in their respective theory sections.
+Parameters varied per experiment and per algorithm and can be viewed in Table~\ref{tab:params}.
+
+\begin{table}[h]
+  \centering
+  \caption{Parameters for each experiment. Bandit runs are averaged over 10 seeds.}
+  \label{tab:params}
+  \begin{tabular}{llll}
+    \toprule
+    Experiment & $T$ & $\eta$ & $\gamma$ \\
+    \midrule
+    Plain MW & $10^5$ & $\sqrt{\ln 2 / T}$ & none \\
+    MW vs.\ Optimistic MW & $2 \times 10^4$ & $0.1$ & none \\
+    $\eta$ sweeps (MW, Optimistic MW) & $2 \times 10^4$ & $0.001$ to $0.5$ & none \\
+    Bandit (linear) & $10^5$ to $10^6$ & $\gamma^2 / 2$ & $(2 \ln 2 / T)^{1/3}$ \\
+    Bandit (EXP3) & $10^5$ & $\gamma / 2$ & $\sqrt{2 \ln 2 / ((e - 1) T)}$ \\
+    Current play: MW, Optimistic MW, EXP3 & $10^5$ & $0.05$ & $2\eta$ (EXP3) \\
+    Bandit regret scaling & $10^3$ to $10^6$ & $\gamma^2 / 2$ & $(2 \ln 2 / T)^{1/3}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Parameter choices for each experiment will be explained in more detail in their corresponding subsection. Both MW and Optimistic MW use exact expected losses, 
+so they are deterministic and only require  one run per experiment, while bandit feedback play is sampled, so results were averaged over ten runs (different random seeds).
+
+Across experiments, we track the average mix, the current mix's distance from equilibrium, 
+$d_t = \|(p_t, q_t) - (p^*, q^*)\|_2$, and the regret of the worse of the two players.
+
+All code and full results can be found at: \url{https://github.com/elizedrac/cis625-no-regret}.
 
 \subsection{Plain MW}
 \label{sec:exp-mw}
@@ -528,21 +688,25 @@ Algorithm~\ref{alg:mw} (Appendix~\ref{app:algorithms})
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.75\linewidth]{mw_regret_vs_bound.png}
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{mw_regret_vs_bound.png}
+    \caption{} % TODO: write caption
+    \label{fig:mw-regret-vs-bound}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{mw_average_mix.png}
+    \caption{} % TODO: write caption
+    \label{fig:mw-average-mix}
+  \end{subfigure}
   \caption{} % TODO: write caption
-  \label{fig:mw-regret-vs-bound}
+  \label{fig:mw-regret-and-average}
 \end{figure}
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.75\linewidth]{mw_average_mix.png}
-  \caption{} % TODO: write caption
-  \label{fig:mw-average-mix}
-\end{figure}
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.75\linewidth]{mw_current_vs_average.png}
+  \includegraphics[width=0.55\linewidth]{mw_current_vs_average.png}
   \caption{} % TODO: write caption
   \label{fig:mw-current-vs-average}
 \end{figure}
@@ -552,6 +716,11 @@ Algorithm~\ref{alg:mw} (Appendix~\ref{app:algorithms})
 \label{sec:exp-omw}
 Algorithm~\ref{alg:omw} (Appendix~\ref{app:algorithms})
 % TODO: results; tie to Section~\ref{sec:omw}.
+% TODO: include when explaining why Optimistic MW's average mixes converge faster than MW's. Draft sentence:
+%   In self-play, Optimistic MW's regret is in fact only $O(T^{1/4})$ per player \citep{syrgkanis2015fast}, rather than the
+%   worst-case $O(\sqrt{T})$ from Section~\ref{sec:omw}. We do not derive this bound, since it requires a much longer
+%   analysis than the lecture-style proofs and our theoretical focus for Optimistic MW is the inward spiral; instead we
+%   cite it and check it empirically through the faster convergence of the average mixes.
 % Notes from earlier draft:
 % Distance of current strategy from equilibrium:
 %   d_t = \|(p_t, q_t) - (p^*, q^*)\|_2.
@@ -563,23 +732,27 @@ Algorithm~\ref{alg:omw} (Appendix~\ref{app:algorithms})
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.75\linewidth]{mw_vs_optimistic.png}
+  \includegraphics[width=0.9\linewidth]{mw_vs_optimistic.png}
   \caption{} % TODO: write caption
   \label{fig:mw-vs-optimistic}
 \end{figure}
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.75\linewidth]{eta_sweep_optimistic.png}
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{eta_sweep_optimistic.png}
+    \caption{} % TODO: write caption
+    \label{fig:eta-sweep-optimistic}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{convergence_vs_regret_tradeoff.png}
+    \caption{} % TODO: write caption
+    \label{fig:convergence-vs-regret-tradeoff}
+  \end{subfigure}
   \caption{} % TODO: write caption
-  \label{fig:eta-sweep-optimistic}
-\end{figure}
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.75\linewidth]{convergence_vs_regret_tradeoff.png}
-  \caption{} % TODO: write caption
-  \label{fig:convergence-vs-regret-tradeoff}
+  \label{fig:omw-eta-sweeps}
 \end{figure}
 
 \FloatBarrier
@@ -590,36 +763,44 @@ Algorithm~\ref{alg:bandit} (Appendix~\ref{app:algorithms})
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.75\linewidth]{bandit_vs_mw_average_mix.png}
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{bandit_vs_mw_average_mix.png}
+    \caption{} % TODO: write caption
+    \label{fig:bandit-vs-mw-average-mix}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{bandit_regret_vs_bound.png}
+    \caption{} % TODO: write caption
+    \label{fig:bandit-regret-vs-bound}
+  \end{subfigure}
   \caption{} % TODO: write caption
-  \label{fig:bandit-vs-mw-average-mix}
+  \label{fig:bandit-average-and-regret}
 \end{figure}
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.75\linewidth]{bandit_regret_vs_bound.png}
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{bandit_linear_vs_exp3.png}
+    \caption{} % TODO: write caption
+    \label{fig:bandit-linear-vs-exp3}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{bandit_regret_scaling.png}
+    \caption{} % TODO: write caption
+    \label{fig:bandit-regret-scaling}
+  \end{subfigure}
   \caption{} % TODO: write caption
-  \label{fig:bandit-regret-vs-bound}
-\end{figure}
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.75\linewidth]{bandit_linear_vs_exp3.png}
-  \caption{} % TODO: write caption
-  \label{fig:bandit-linear-vs-exp3}
-\end{figure}
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.75\linewidth]{bandit_regret_scaling.png}
-  \caption{} % TODO: write caption
-  \label{fig:bandit-regret-scaling}
+  \label{fig:bandit-exp3-and-scaling}
 \end{figure}
 
 % MW vs. Optimistic MW vs. EXP3 (current-mix distance); could also go in Section~\ref{sec:exp-omw}.
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.75\linewidth]{current_distance_mw_omw_exp3.png}
+  \includegraphics[width=0.9\linewidth]{current_distance_mw_omw_exp3.png}
   \caption{} % TODO: write caption
   \label{fig:current-distance-mw-omw-exp3}
 \end{figure}
@@ -902,7 +1083,11 @@ does not change the mixes but avoids exploding or vanishing values (needed for l
 
 \section{AI methodology}
 \label{app:ai}
-% TODO: how AI tools were used (see ai_log.md).
+AI was used for assistance in fleshing out our initial idea as well as finding existing research. It was additionally used to help verify 
+and correct code if needed. Many of the experiments were run as background tasks in parallel to help speed up the process, with all results 
+recorded for human review. It was additionally used to help format the final report in LaTeX, specifically for properly formatting equations 
+used in proofs. All proofs were originally handwritten and can be seen in the repo under \texttt{report/notes\_setup\_proofs\_bandit.png} and 
+\texttt{report/notes\_mw\_omw\_spiral.png}. All prose was our own. Repo link: \url{https://github.com/elizedrac/cis625-no-regret}.
 
 \end{appendices}
 
