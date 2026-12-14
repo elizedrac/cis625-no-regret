@@ -60,6 +60,7 @@ def plot_regret_vs_bound(history, T, eta=None):
     ax.set_yscale("log")
     ax.set_xlabel("Round t")
     ax.set_ylabel("Average regret")
+    ax.set_ylim(top=1)  # average regret is at most 1; higher bound values are uninformative
     ax.set_title(f"MW regret vs bound (eta = {eta:.4f}, T = {T})")
     ax.legend()
     _save(fig, "mw_regret_vs_bound.png")
@@ -272,6 +273,7 @@ def bandit_regret_vs_bound(T=100000, seeds=range(10)):
     ax.set_yscale("log")
     ax.set_xlabel("Round t")
     ax.set_ylabel("Average regret (worse player)")
+    ax.set_ylim(top=1)  # average regret is at most 1; higher bound values are uninformative
     ax.set_title(f"Average regret vs bounds (T = {T})")
     ax.legend()
     _save(fig, "bandit_regret_vs_bound.png")
@@ -309,6 +311,7 @@ def bandit_linear_vs_exp3(T=100000, seeds=range(10)):
     ax.set_yscale("log")
     ax.set_xlabel("Round t")
     ax.set_ylabel("Average regret (worse player)")
+    ax.set_ylim(top=1)  # average regret is at most 1; higher bound values are uninformative
     ax.set_title(f"Bandit: linear update vs EXP3 (T = {T})")
     ax.legend()
     _save(fig, "bandit_linear_vs_exp3.png")
