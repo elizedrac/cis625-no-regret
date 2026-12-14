@@ -278,7 +278,7 @@ which gives $\eta = \sqrt{\ln n / T}$. Since this holds for every action $i$, in
 \[
   L_A \le \min_i L_i + 2\sqrt{T \ln n}
 \]
-The regret is therefore $R(T) \le 2\sqrt{T \ln n}$, so the average regret $R(T)/T \le 2\sqrt{\ln n / T}$ approaches
+The regret is therefore $R(T) \le 2\sqrt{T \ln n}$ (against any opponent, not just in self-play), so the average regret $R(T)/T \le 2\sqrt{\ln n / T}$ approaches
 $0$ as $T$ grows. It thus follows that MW is a no-regret algorithm, so by Section~\ref{sec:noregret}, it cannot be exploited by more than
 its average regret, and in self-play both players' average mixes approach the Nash equilibrium.
 
@@ -479,7 +479,7 @@ so the elliptical motion moves inwards at an $O(\eta^2)$ scale, the reverse of p
 
 It follows that once near equilibrium, Optimistic MW helps push current play towards equilibrium as $T$ increases. 
 Additionally, Optimistic MW is still a no-regret algorithm, since its only extra cost is how badly it predicts each loss, and this prediction
-error is at most $1$ (the same cap as MW's losses), so its regret is never worse than MW's $O(\sqrt{T})$ \citep{syrgkanis2015fast}. By Section~\ref{sec:noregret}, this ensures that the average mixes
+error is at most $1$ (the same cap as MW's losses), so its regret is never worse than MW's $O(\sqrt{T})$ \citep{syrgkanis2015fast}. When both players use Optimistic MW (self-play), each player's regret is in fact only $O(T^{1/4})$ (derived by \citealp{syrgkanis2015fast}, out of scope for this paper). By Section~\ref{sec:noregret}, this ensures that the average mixes
 also still converge to $p^*$ and $q^*$ in our $2 \times 2$ game.
 
 \subsection{Bandit feedback}
@@ -729,48 +729,57 @@ current play.
 \FloatBarrier
 \subsection{Optimistic vs.\ plain MW}
 \label{sec:exp-omw}
-Algorithm~\ref{alg:omw} (Appendix~\ref{app:algorithms})
-% TODO: results; tie to Section~\ref{sec:omw}.
-% TODO: include when explaining why Optimistic MW's average mixes converge faster than MW's. Draft sentence:
-%   In self-play, Optimistic MW's regret is in fact only $O(T^{1/4})$ per player \citep{syrgkanis2015fast}, rather than the
-%   worst-case $O(\sqrt{T})$ from Section~\ref{sec:omw}. We do not derive this bound, since it requires a much longer
-%   analysis than the lecture-style proofs and our theoretical focus for Optimistic MW is the inward spiral; instead we
-%   cite it and check it empirically through the faster convergence of the average mixes.
-% Notes from earlier draft:
-% Distance of current strategy from equilibrium:
-%   d_t = \|(p_t, q_t) - (p^*, q^*)\|_2.
-%
-% Tradeoff (fixed \eta, horizon T), lecture bound:
-%   \frac{R_T}{T} \le \eta + \frac{\ln 2}{\eta T},
-% minimized at \eta = \sqrt{\ln 2 / T} \approx 0.0059 (T = 20000);
-% at \eta = 0.1 the bound is \approx 0.100, but measured regret \approx 10^{-4}.
+Our Optimistic MW experiments (see Algorithm~\ref{alg:omw} in Appendix~\ref{app:algorithms}) mainly compare current play convergence with that of plain MW (assuming self-play for both). The parameters chosen were 
+$T = 2 \times 10^4$ and $\eta = 0.1$ (Table~\ref{tab:params}). $\eta$ was chosen to be higher than the lecture $\eta = \sqrt{\ln 2/T} \approx 0.0059$ given that otherwise, it is too small for the two to differ visibly
+(the spiral effect is only $O(\eta^2)$ per round). Different learning rates were tried and $\eta = 0.1$ more effectively displayed the comparison.
+$T$ was similarly chosen such that enough rounds passed to show meaningful results. 
 
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.9\linewidth]{mw_vs_optimistic.png}
-  \caption{} % TODO: write caption
+  \caption{MW vs.\ Optimistic MW ($T = 2 \times 10^4$, $\eta = 0.1$): current mixes over the first $3000$ rounds (left) and current mix distance from equilibrium (right).}
   \label{fig:mw-vs-optimistic}
 \end{figure}
+
+The left panel of Figure~\ref{fig:mw-vs-optimistic} displays the trajectory of both players' current mixes for both Optimistic and plain MW, with the star 
+in the middle symbolizing the equilibrium mix we derived in Section~\ref{sec:2x2}. Observing the start and end points of each shows that 
+as expected, Optimistic MW current play spirals inwards towards equilibrium while plain MW spirals outwards. The right panel exemplifies the distance 
+from equilibrium at each round $t$ for both algorithms, with plain MW getting farther, while Optimistic MW gets closer. Note that the y-axis is log-scaled,
+so the straight line shows that Optimistic MW's current play distance shrinks exponentially, by a constant factor each round, matching the 
+$(1 - \eta^2\alpha\beta)$ factor from Section~\ref{sec:omw}. The prediction for how fast MW spirals outward is local, however, since it relies on the linear approximation near equilibrium
+(Section~\ref{sec:mw}). Far from equilibrium, the mixes approach the edges of $[0,1]$, so MW's distance levels off instead of continuing to grow.
 
 \begin{figure}[!htbp]
   \centering
   \begin{subfigure}[t]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{eta_sweep_optimistic.png}
-    \caption{} % TODO: write caption
+    \caption{Final current mix distance from equilibrium vs.\ $\eta$.}
     \label{fig:eta-sweep-optimistic}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{convergence_vs_regret_tradeoff.png}
-    \caption{} % TODO: write caption
+    \caption{Optimistic MW's final distance, regret bound, and measured regret vs.\ $\eta$.}
     \label{fig:convergence-vs-regret-tradeoff}
   \end{subfigure}
-  \caption{} % TODO: write caption
+  \caption{MW and Optimistic MW across $\eta$ ($T = 2 \times 10^4$).}
   \label{fig:omw-eta-sweeps}
 \end{figure}
 
+Figure~\ref{fig:eta-sweep-optimistic} captures how distance from equilibrium varies with the learning rate, $\eta$. The Optimistic MW curve is nearly flat for small 
+learning rates and bends sharply downward as \(\eta\) increases, while the plain MW curve rises instead. This is consistent with the predicted decay rate growing approximately as \(\eta^2\) 
+(spiral effect scales with $\eta$) and additionally explains why we have to increase $\eta$ to meaningfully compare the two algorithms.
+
+Figure~\ref{fig:convergence-vs-regret-tradeoff} shows the cost of this larger $\eta$ for Optimistic MW. The lecture regret bound (Section~\ref{sec:mw}) is lowest
+near the lecture $\eta \approx 0.0059$, but there current play barely moves towards equilibrium. Current play only converges at larger $\eta$, where the bound
+gets worse. However, the measured regret actually goes down as $\eta$ increases, and at $\eta = 0.1$ is about $1000$ times smaller than the bound. This
+is likely because the bound assumes the worst possible opponent rather than self-play (consistent with the $O(T^{1/4})$ self-play regret in Section~\ref{sec:omw}).
+
+Once again, these results match the theory, specifically in that Optimistic MW makes current play converge once $\eta$ is large enough.
+
 \FloatBarrier
+\clearpage
 \subsection{Bandit feedback}
 \label{sec:exp-bandit}
 Algorithm~\ref{alg:bandit} (Appendix~\ref{app:algorithms})
