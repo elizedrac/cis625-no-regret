@@ -44,7 +44,6 @@ compared to $O(\sqrt{T})$ for full-information MW. Consistent with this higher b
 % =====================================================================
 \section{Introduction}
 \label{sec:intro}
-% Page budget: ~1 page
 An algorithm has a no-regret guarantee if, over many rounds of a
 given game, a player's average loss relative to the best fixed action in
 hindsight approaches zero. The best fixed action is the action that would
@@ -91,7 +90,6 @@ but much more slowly, and even after $10^6$ rounds the average strategies are on
 % =====================================================================
 \section{Background}
 \label{sec:background}
-% Page budget: ~3-4 pages
 We consider a repeated game where in each of $T$ rounds, each player picks an action (possibly at random from a mix), and then every action receives a loss.
 Let $L_A$ be a player's total loss, and $L_i$ be the total loss of playing
 action $i$ in every round. Regret can then be defined as $R(T) = L_A - \min_i L_i$. An algorithm is no-regret
@@ -146,7 +144,6 @@ $\ell_1(\hat{P}_1, j) \le v + \frac{2R}{T}$ (the value plus twice the average re
 \label{sec:2x2}
 Now, turning to our $2\times 2$ penalty kick game, let us define the following:
 
-% Definitions
 \[
   M = \begin{pmatrix} A & B \\ C & D \end{pmatrix},
   \qquad
@@ -192,7 +189,6 @@ minimize the kicker's maximum score, assuming the kicker always responds to thei
 this as choosing $q$ to minimize $\max_p E(p, q)$. This occurs when the kicker's expected score from shooting left ($Aq + C(1-q)$) is exactly equal to
 their expected score from shooting right ($Bq + D(1-q)$). 
 
-% General derivation
 Solving for the kicker's max-min:
 \begin{align*}
   Ap + B(1-p) &= Cp + D(1-p) \\
@@ -211,7 +207,6 @@ $v_1^{\min} = 1 - \min_q \max_p E(p,q)$, so by the minimax theorem (and plugging
 
 The goal is to compare all experimental values to these derived equations for the Nash equilibrium values. As such, we chose
 arbitrary values for $A, B, C$ and $D$, in order to have solutions to directly compare our results. We chose the following:
-% Our values
 \begin{table}[!htbp]
   \centering
   \begin{tabular}{lcc}
@@ -253,7 +248,6 @@ their average mixes should approach the equilibrium values of $p^*$ and $q^*$ th
 \FloatBarrier
 \section{Theory}
 \label{sec:theory}
-% Page budget: ~7-8 pages (main focus: full Optimistic MW and bandit derivations, not done in lecture)
 
 \subsection{MW as no-regret learning}
 \label{sec:mw}
@@ -623,6 +617,8 @@ $\frac{2 \ln 2}{\gamma^2} = \gamma T$ (since $\gamma^3 = 2 \ln 2 / T$):
 \[
   \mathbb{E}[R_T] \le \frac{2 \ln 2}{\gamma^2} + 2\gamma T = 3\gamma T = 3 (2 \ln 2)^{1/3}\, T^{2/3}
 \]
+So the expected average regret $\mathbb{E}[R_T]/T \le 3(2\ln 2)^{1/3}\,T^{-1/3}$ approaches $0$, meaning bandit MW is still no-regret (in expectation),
+just at a slower rate than MW's $O(1/\sqrt{T})$.
  
 In comparison, EXP3 \citep{auer2002nonstochastic} focuses on maximizing rewards $r_t^i = 1 - \ell_t^i \in [0,1]$ rather than
 minimizing losses as in lecture, and uses an exponential weight update rather than the linear one. With
@@ -640,7 +636,6 @@ direct comparison with our MW and Optimistic MW experiments but also add some EX
 \FloatBarrier
 \section{Experiments}
 \label{sec:experiments}
-% Page budget: ~4-5 pages
 
 \subsection{Setup}
 \label{sec:setup}
@@ -747,7 +742,7 @@ as expected, Optimistic MW current play spirals inwards towards equilibrium whil
 from equilibrium at each round $t$ for both algorithms, with plain MW getting farther, while Optimistic MW gets closer. Note that the y-axis is log-scaled,
 so the straight line shows that Optimistic MW's current play distance shrinks exponentially, by a constant factor each round, matching the 
 $(1 - \eta^2\alpha\beta)$ factor from Section~\ref{sec:omw}. The prediction for how fast MW spirals outward is local, however, since it relies on the linear approximation near equilibrium
-(Section~\ref{sec:mw}). Far from equilibrium, the mixes approach the edges of $[0,1]$, so MW's distance levels off instead of continuing to grow.
+(Section~\ref{sec:mw}). Far from equilibrium, the mixes approach the edges of $[0,1]$, so MW's distance levels off instead of continuing to grow. Since Optimistic MW's current play converges to equilibrium, its average play does too, consistent with Section~\ref{sec:omw}.
 
 \begin{figure}[!htbp]
   \centering
@@ -779,55 +774,76 @@ is likely because the bound assumes the worst possible opponent rather than self
 Once again, these results match the theory, specifically in that Optimistic MW makes current play converge once $\eta$ is large enough.
 
 \FloatBarrier
-\clearpage
 \subsection{Bandit feedback}
 \label{sec:exp-bandit}
-Algorithm~\ref{alg:bandit} (Appendix~\ref{app:algorithms})
-% TODO: results; tie to Section~\ref{sec:bandit}.
+Our bandit feedback experiments (see Algorithm~\ref{alg:bandit} in Appendix~\ref{app:algorithms}) similarly assume self-play, and compare both average 
+and current play convergence to the above two algorithms. For parameters, we used $T$ from $10^5$ to $10^6$ (longer than the MW and Optimistic MW runs, given bandit feedback's slower learning) and the derived $\gamma = (2\ln 2/T)^{1/3}$ and $\eta = \gamma^2/2$ 
+from Section~\ref{sec:bandit}, and results are averaged over 10 seeds (EXP3 runs use EXP3's tuned parameters from Section~\ref{sec:bandit}, and the final comparison
+uses a shared $\eta = 0.05$, see Table~\ref{tab:params}). Note that the tuned bandit $\eta$ is about 10 to 13 times smaller than MW's at the same $T$. 
+At $T = 10^6$ it is about $6 \times 10^{-5}$, compared to MW's $8 \times 10^{-4}$. This means that learning will happen at a slower rate, as the higher bound in
+Section~\ref{sec:bandit} also predicts.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
   \centering
   \begin{subfigure}[t]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{bandit_vs_mw_average_mix.png}
-    \caption{} % TODO: write caption
+    \caption{Average mixes, bandit (mean of 10 seeds, $\pm 1$ std) vs.\ full-information MW ($T = 10^6$).}
     \label{fig:bandit-vs-mw-average-mix}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{bandit_regret_vs_bound.png}
-    \caption{} % TODO: write caption
+    \caption{Average regret of the worse player vs.\ each bound, bandit vs.\ MW ($T = 10^5$).}
     \label{fig:bandit-regret-vs-bound}
   \end{subfigure}
-  \caption{} % TODO: write caption
+  \caption{Bandit feedback vs.\ full-information MW: average mixes and regret.}
   \label{fig:bandit-average-and-regret}
 \end{figure}
 
-\begin{figure}[!htbp]
+Figure~\ref{fig:bandit-vs-mw-average-mix} compares average mixes to equilibrium values between MW and bandit. As before, MW's averages settle near equilibrium within about $2 \times 10^5$ rounds, whereas
+bandit averages swing slowly and wider once around equilibrium. Even after $10^6$ rounds (where MW had already shown signs of convergence), our experiments show that bandit
+averages continue in their same swinging motion, and are still making large swings rather than settling (although moving in the generally correct direction). This can't be attributed 
+to noise as the standard deviation bounds are narrow and follow the general curve's behavior. Thus, this confirms our prediction that a smaller $\eta$ leads to slower learning.
+
+Figure~\ref{fig:bandit-regret-vs-bound} shows that like MW, bandit feedback's average regret stays below its regret bound. While both bounds are loose, both bandit's regret and regret 
+bound are much higher than MW's (about 0.013 vs about 0.0003 at the end and bounds of $T^{2/3}$ vs $\sqrt{T}$ in total regret). Additionally, regret takes longer to begin showing any 
+improvement (around $10^4$ rounds for MW, compared to around $5 \times 10^4$ for bandit). Not only does bandit learn slower, but it additionally 
+has higher regret guarantees for each step $t$, further exemplifying that bandit feedback is less efficient than MW.
+
+\begin{figure}[H]
   \centering
-  \begin{subfigure}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{bandit_linear_vs_exp3.png}
-    \caption{} % TODO: write caption
-    \label{fig:bandit-linear-vs-exp3}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{bandit_regret_scaling.png}
-    \caption{} % TODO: write caption
-    \label{fig:bandit-regret-scaling}
-  \end{subfigure}
-  \caption{} % TODO: write caption
-  \label{fig:bandit-exp3-and-scaling}
+  \includegraphics[width=0.55\linewidth]{bandit_linear_vs_exp3.png}
+  \caption{Average regret and bounds, linear (lecture) update vs.\ EXP3 ($T = 10^5$, mean of 10 seeds).}
+  \label{fig:bandit-linear-vs-exp3}
 \end{figure}
 
-% MW vs. Optimistic MW vs. EXP3 (current-mix distance); could also go in Section~\ref{sec:exp-omw}.
-\begin{figure}[!htbp]
+We additionally test EXP3 bandit as described in Section~\ref{sec:bandit}, given that previous studies have achieved tighter regret bounds \citep{auer2002nonstochastic}. As predicted, 
+EXP3 shows lower regret than our linear version (about 0.003 vs 0.013). As stated in Section~\ref{sec:bandit}, EXP3 is not directly comparable to our MW and Optimistic MW equations
+given its exponential update (see Algorithm~\ref{alg:bandit}), so we only run this experiment to see how much EXP3 can improve on bandit algorithms.
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\linewidth]{current_distance_mw_omw_exp3.png}
-  \caption{} % TODO: write caption
+  \caption{Current play under MW, Optimistic MW, and EXP3 ($T = 10^5$, $\eta = 0.05$): distance from equilibrium (left) and current mix trajectories (right).}
   \label{fig:current-distance-mw-omw-exp3}
 \end{figure}
+
+We end our experiments by comparing current play of each of the three algorithms. To make current-play effects visible over $T$ rounds,
+all three use a shared $\eta = 0.05$ rather than their much smaller regret-optimal settings. At this $\eta$, our linear update would require heavy
+exploration ($\gamma \ge 0.2$, since $\eta \le \gamma/(2n)$ from Section~\ref{sec:bandit}), which would pull every mix at least 20\% of the way toward 50/50 
+and distort the current-play comparison, so we use EXP3, whose exponential update keeps the weights positive at any $\eta$.
+Since EXP3 is not directly comparable to MW and Optimistic MW, and these settings make its play noisier than at its own settings, this comparison
+is only meant as a general overview of how current play behaves under bandit feedback.
+
+Optimistic MW and MW follow the same pattern as before (inward vs.\ outward motion) and both graphs exhibit that EXP3's current play is noisy and jumps around far from equilibrium.
+Bandit feedback not only does not fix current play, but its noise keeps it farther from equilibrium than MW for most of the run. The right panel of Figure~\ref{fig:current-distance-mw-omw-exp3} also shows that 
+EXP3's trajectory is boxed into $[0.05, 0.95]$ because exploration keeps every probability at least $\gamma/2$, the exploration floor from Section~\ref{sec:bandit}, which keeps the estimated losses bounded and so limits how large each noisy update can be. 
+
+The main conclusion from these experiments is that while bandit feedback stays no-regret, since each player only sees one action's loss, it needs a much smaller
+$\eta$ and random exploration (which adds regret), so convergence is much slower. This once again matches our
+conclusions from Section~\ref{sec:bandit}. 
+
 
 % =====================================================================
 \FloatBarrier
@@ -838,8 +854,11 @@ Algorithm~\ref{alg:bandit} (Appendix~\ref{app:algorithms})
 % TODO: boundary saturation.
 % TODO: bandit noise.
 % TODO: limits of the near-equilibrium linearization in Sections~\ref{sec:mw} and~\ref{sec:omw}.
+% TODO: tuned vs shared settings: with each algorithm's regret-optimal settings, eta is too small for current-play effects to show,
+%       so Fig.~\ref{fig:current-distance-mw-omw-exp3} uses a shared eta = 0.05; a fuller study would compare each algorithm under several settings.
 
 % =====================================================================
+\clearpage
 \bibliographystyle{plainnat}
 \bibliography{references}
 
