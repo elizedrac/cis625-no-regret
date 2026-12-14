@@ -849,13 +849,29 @@ conclusions from Section~\ref{sec:bandit}.
 \FloatBarrier
 \section{Discussion}
 \label{sec:discussion}
-% Page budget: ~1 page
-% TODO: looseness of the regret bounds (e.g. eta = 0.1: bound ~0.100, measured ~1e-4).
-% TODO: boundary saturation.
-% TODO: bandit noise.
-% TODO: limits of the near-equilibrium linearization in Sections~\ref{sec:mw} and~\ref{sec:omw}.
-% TODO: tuned vs shared settings: with each algorithm's regret-optimal settings, eta is too small for current-play effects to show,
-%       so Fig.~\ref{fig:current-distance-mw-omw-exp3} uses a shared eta = 0.05; a fuller study would compare each algorithm under several settings.
+To summarize all results on these 3 no-regret strategies, MW guarantees average play converges towards equilibrium but not current play, bandit feedback has the same guarantee (in expectation) but
+converges significantly slower, and Optimistic MW achieves both. Together, these reveal that while no-regret guarantees that average performance approaches that
+of the best fixed action and in a zero-sum game where both players are no-regret, the average mixes approach equilibrium, it does not promise that current play converges,
+how fast convergence happens, or equilibrium if the opponent isn't also no-regret.
+
+For all 3 experiments, it was noted that measured regret was also well below their given bounds, given that these bounds account for a worst-case opponent and
+all experiments ran assuming self-play. Additionally, the learning
+rate that minimized the regret bounds for each algorithm greatly differed. Bandit feedback required the smallest $\eta$ to account for noisy updates, causing it to learn slower
+and additionally had a much higher regret bound. The regret-optimal $\eta$ for MW and Optimistic MW was also too small for Optimistic MW's current play to visibly converge. While this
+exemplifies the tradeoff between faster learning and lower regret, it additionally is a limitation to some of our experiments as it was tricky to directly compare outcomes
+that showed meaningful results. We were still able to conduct general overview comparisons using a shared $\eta$, but next steps
+would involve comparing algorithms under several more settings to obtain a deeper understanding of their differences.
+
+One of the main purposes of conducting these comparisons was to visualize how current play behaves near equilibrium for each algorithm. The theory shows that MW spirals outwards at a rate set by $\eta^2$
+while Optimistic MW spirals inwards, and our experiments show bandit feedback also spirals outwards (and is significantly noisier).
+However, the outward spiral levels off the further the mixes get from equilibrium, given that mixes can never leave $[0, 1]$.
+
+The noisier nature of bandit feedback comes from the sampled loss estimates, while the forced smaller $\eta$ makes it learn slower. The exploration term $\gamma$ adds regret by pushing current play towards
+a $50/50$ mix, but it also limits noise by keeping the estimated losses bounded. While noise hurts current play, it is smoothed out for average mixes. An interesting potential extension is combining bandit feedback and
+Optimistic MW to see whether current play can converge with partial information.
+
+Limitations to our experiments include that we only studied a single small $2 \times 2$ game with self-play only and 10 seeds for bandit feedback. Future extensions include experimenting
+with more, larger games such as Kuhn poker or testing players using different algorithms.
 
 % =====================================================================
 \clearpage
