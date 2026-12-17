@@ -306,7 +306,13 @@ From Section~\ref{sec:2x2}, the kicker's losses (one minus their chance of scori
   \ell_R - \ell_L = q(A - B) + (1-q)(C - D) = (A + D - B - C)\,q - (D - C) = -(B + C - A - D)(q - q^*)
 \]
 using $D - C = (A + D - B - C)\,q^*$ from Section~\ref{sec:2x2}.
-Similarly, with $\ell'_L$ and $\ell'_R$ the goalie's losses from diving left and right (the kicker's chance of scoring, from Section~\ref{sec:2x2}; $\ell'_L = Ap + B(1-p)$, $\ell'_R = Cp + D(1-p)$):
+Similarly, the goalie's loss is the kicker's chance of scoring, so the goalie's losses from diving left and right are:
+\[
+  \ell'_L = Ap + B(1-p),
+  \qquad
+  \ell'_R = Cp + D(1-p)
+\]
+and:
 \[
   \ell'_R - \ell'_L = p(C - A) + (1-p)(D - B) = (B + C - A - D)\,p + (D - B) = (B + C - A - D)(p - p^*)
 \]
@@ -473,7 +479,7 @@ so the elliptical motion moves inwards at an $O(\eta^2)$ scale, the reverse of p
 
 It follows that once near equilibrium, Optimistic MW helps push current play towards equilibrium as $T$ increases. 
 Additionally, Optimistic MW is still a no-regret algorithm, since its only extra cost is how badly it predicts each loss, and this prediction
-error is at most $1$ (the same cap as MW's losses), so its regret is never worse than MW's $O(\sqrt{T})$ \citep{syrgkanis2015fast}. When both players use Optimistic MW (self-play), each player's regret is in fact only $O(T^{1/4})$ (derived by \citealp{syrgkanis2015fast}, out of scope for this paper). By Section~\ref{sec:noregret}, this ensures that the average mixes
+error is at most $1$ (the same cap as MW's losses), so its worst-case regret is never worse than MW's $O(\sqrt{T})$ \citep{syrgkanis2015fast}. When both players use Optimistic MW (self-play), each player's regret is in fact only $O(T^{1/4})$ (derived by \citealp{syrgkanis2015fast}, out of scope for this paper). By Section~\ref{sec:noregret}, this ensures that the average mixes
 also still converge to $p^*$ and $q^*$ in our $2 \times 2$ game.
 
 \subsection{Bandit feedback}
@@ -658,7 +664,6 @@ Parameters varied per experiment and per algorithm and can be viewed in Table~\r
     Bandit (linear) & $10^5$ to $10^6$ & $\gamma^2 / 2$ & $(2 \ln 2 / T)^{1/3}$ \\
     Bandit (EXP3) & $10^5$ & $\gamma / 2$ & $\sqrt{2 \ln 2 / ((e - 1) T)}$ \\
     Current play: MW, Optimistic MW, EXP3 & $10^5$ & $0.05$ & $2\eta$ (EXP3) \\
-    Bandit regret scaling & $10^3$ to $10^6$ & $\gamma^2 / 2$ & $(2 \ln 2 / T)^{1/3}$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -764,14 +769,15 @@ $(1 - \eta^2\alpha\beta)$ factor from Section~\ref{sec:omw}. The prediction for 
 
 Figure~\ref{fig:eta-sweep-optimistic} captures how distance from equilibrium varies with the learning rate, $\eta$. The Optimistic MW curve is nearly flat for small 
 learning rates and bends sharply downward as \(\eta\) increases, while the plain MW curve rises instead. This is consistent with the predicted decay rate growing approximately as \(\eta^2\) 
-(spiral effect scales with $\eta$) and additionally explains why we have to increase $\eta$ to meaningfully compare the two algorithms.
+(spiral effect scales with $\eta^2$) and additionally explains why we have to increase $\eta$ to meaningfully compare the two algorithms.
 
-Figure~\ref{fig:convergence-vs-regret-tradeoff} shows the cost of this larger $\eta$ for Optimistic MW. The lecture regret bound (Section~\ref{sec:mw}) is lowest
+Figure~\ref{fig:convergence-vs-regret-tradeoff} shows the cost of this larger $\eta$ for Optimistic MW. The lecture worst-case regret bound (Section~\ref{sec:mw}) also applies to Optimistic MW up to constants, since its regret is at most
+$\ln n/\eta + \eta\sum_t(\ell_t - \ell_{t-1})^2 \le \ln n/\eta + \eta T$ (since each loss difference $\ell_t - \ell_{t-1}$ is in $[-1, 1]$) \citep{syrgkanis2015fast}. This bound is lowest
 near the lecture $\eta \approx 0.0059$, but there current play barely moves towards equilibrium. Current play only converges at larger $\eta$, where the bound
 gets worse. However, the measured regret actually goes down as $\eta$ increases, and at $\eta = 0.1$ is about $1000$ times smaller than the bound. This
 is likely because the bound assumes the worst possible opponent rather than self-play (consistent with the $O(T^{1/4})$ self-play regret in Section~\ref{sec:omw}).
 
-Once again, these results match the theory, specifically in that Optimistic MW makes current play converge once $\eta$ is large enough.
+Once again, these results match the theory, specifically in that Optimistic MW makes current play converge, visibly within $T$ rounds once $\eta$ is large enough.
 
 \FloatBarrier
 \subsection{Bandit feedback}
@@ -779,7 +785,7 @@ Once again, these results match the theory, specifically in that Optimistic MW m
 Our bandit feedback experiments (see Algorithm~\ref{alg:bandit} in Appendix~\ref{app:algorithms}) similarly assume self-play, and compare both average 
 and current play convergence to the above two algorithms. For parameters, we used $T$ from $10^5$ to $10^6$ (longer than the MW and Optimistic MW runs, given bandit feedback's slower learning) and the derived $\gamma = (2\ln 2/T)^{1/3}$ and $\eta = \gamma^2/2$ 
 from Section~\ref{sec:bandit}, and results are averaged over 10 seeds (EXP3 runs use EXP3's tuned parameters from Section~\ref{sec:bandit}, and the final comparison
-uses a shared $\eta = 0.05$, see Table~\ref{tab:params}). Note that the tuned bandit $\eta$ is about 10 to 13 times smaller than MW's at the same $T$. 
+uses a shared $\eta = 0.05$, see Table~\ref{tab:params}). Note that the tuned bandit $\eta$ is about 9 to 13 times smaller than MW's at the same $T$. 
 At $T = 10^6$ it is about $6 \times 10^{-5}$, compared to MW's $8 \times 10^{-4}$. This means that learning will happen at a slower rate, as the higher bound in
 Section~\ref{sec:bandit} also predicts.
 
